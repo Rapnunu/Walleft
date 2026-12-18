@@ -43,7 +43,7 @@ export function Settings({ data }: { data: Data }) {
 
       <Card>
         <h2 className="font-bold">Safe to spend</h2>
-        <div className="py-3"><Segmented value={s.periodMode} onChange={(v) => saveSettings({ periodMode: v })} options={[{ value: 'income', label: 'Until next income' }, { value: 'weekly', label: 'Weekly (Mon–Sun)' }]} /></div>
+        <div className="py-3"><Segmented value={s.periodMode} onChange={(v) => saveSettings({ periodMode: v })} options={[{ value: 'income', label: 'To next income' }, { value: 'weekly', label: 'Weekly' }]} /></div>
         <Field label="Buffer (money that always stays untouched)" hint={autoBuffer !== null ? `Automatic: ₱${fromMinor(autoBuffer).toLocaleString()} — 7 days of your average spending on needs. Type an amount to set your own.` : 'Your own amount. Clear it to go back to automatic.'}>
           <input inputMode="decimal" className={inputCls} placeholder="Automatic" value={buffer}
             onChange={(e) => setBuffer(e.target.value.replace(/[^0-9.]/g, ''))}

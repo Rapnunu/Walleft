@@ -5,6 +5,7 @@ import { findPlannedMatch, occurrences, upcoming } from './schedule'
 import { accountBalances, autoBuffer, DEFAULT_BUFFER, forecast, futureAsPlanned, safeToSpend, spentOn, totalInBase } from './forecast'
 import { buildTips, visibleTips } from './tips'
 import { parseRates } from './fx'
+import { budgets, period, previous, summarize } from './insights'
 import type { Account, Category, Planned, Txn } from './types'
 
 const base = { createdAt: 0, updatedAt: 0 }
@@ -177,5 +178,49 @@ describe('QA fixes', () => {
     expect(accountBalances(accounts, txns, today)).toEqual({ cash: 100000 })
     const fc = forecast(100000, futureAsPlanned(txns, today), {}, today, 4)
     expect(fc.days.map((d) => d.balance)).toEqual([100000, 100000, 400000, 400000])
+  })
+})
+
+describe('dashboard', () => {
+  const cats: Category[] = [
+    { ...base, id: 'food', name: 'Food', group: 'need', icon: '🍚', monthlyBudget: 300000 },
+    { ...base, id: 'fun', name: 'Fun', group: 'want', icon: '🎉' },
+  ]
+  const today = '2026-12-18' // a Friday
+  const txns = [
+    txn({ id: '1', type: 'expense', amount: 100000, date: '2026-12-15', categoryId: 'food' }),
+    txn({ id: '2', type: 'expense', amount: 50000, date: '2026-12-16', categoryId: 'fun' }),
+    txn({ id: '3', type: 'expense', amount: 20000, date: '2026-12-10', categoryId: 'food' }),
+    txn({ id: '4', type: 'expense', amount: 99999, date: '2026-12-16', adjustment: true }),
+    txn({ id: '5', type: 'income', amount: 300000, date: '2026-12-14', categoryId: 'allowance' }),
+    txn({ id: '6', type: 'expense', amount: 7000, date: '2026-12-20', categoryId: 'food' }), // future
+  ]
+  it('finds the week from Monday', () => {
+    const p = period('week', today)
+    expect([p.from, p.to, p.elapsed]).toEqual(['2026-12-14', '2026-12-20', 5])
+    expect(previous(p)).toEqual({ from: '2026-12-07', to: '2026-12-11' })
+  })
+  it('sums spending without adjustments or future entries', () => {
+    const s = summarize(txns, cats, {}, period('week', today), today)
+    expect(s.spent).toBe(150000)
+    expect(s.received).toBe(300000)
+    expect(s.byGroup).toEqual({ need: 100000, want: 50000, savings: 0 })
+    expect(s.byCategory.map((c) => [c.category?.id, c.amount])).toEqual([['food', 100000], ['fun', 50000]])
+    expect(s.buckets.map((b) => b.amount)).toEqual([0, 100000, 50000, 0, 0, 0, 0])
+    expect(s.dailyAverage).toBe(30000) // rounded to whole pesos
+  })
+  it('uses weekly bars for 90 days', () => {
+    const s = summarize(txns, cats, {}, period('90d', today), today)
+    expect(s.bucketSize).toBe('week')
+    expect(s.buckets.reduce((a, b) => a + b.amount, 0)).toBe(170000)
+  })
+  it('tracks budgets and projects the month', () => {
+    const [b] = budgets(txns, cats, {}, today)
+    expect(b.spent).toBe(120000)
+    expect(b.projected).toBe(Math.round((120000 / 18) * 31))
+    expect(b.state).toBe('ok') // 40% used, on pace for ₱2,067 of ₱3,000
+    const tight = cats.map((c) => (c.id === 'food' ? { ...c, monthlyBudget: 150000 } : c))
+    expect(budgets(txns, tight, {}, today)[0].state).toBe('warning') // 80% used
+    expect(budgets(txns, cats.map((c) => (c.id === 'food' ? { ...c, monthlyBudget: 100000 } : c)), {}, today)[0].state).toBe('over')
   })
 })

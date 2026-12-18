@@ -26,6 +26,8 @@ export interface Category extends Row {
   name: string
   group: CategoryGroup
   icon: string
+  /** Monthly spending limit in PHP minor units. */
+  monthlyBudget?: number
 }
 
 export interface Txn extends Row {

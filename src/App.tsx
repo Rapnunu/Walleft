@@ -13,12 +13,14 @@ import { Plan } from './screens/Plan'
 import { Accounts } from './screens/Accounts'
 import { History } from './screens/History'
 import { Settings } from './screens/Settings'
+import { Dashboard } from './screens/Dashboard'
 import { Onboarding } from './screens/Onboarding'
 import { LockScreen } from './screens/LockScreen'
 
-type Tab = 'home' | 'plan' | 'accounts' | 'history' | 'settings'
+type Tab = 'home' | 'dashboard' | 'plan' | 'accounts' | 'history' | 'settings'
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'home', label: 'Home', icon: '🏠' },
+  { id: 'dashboard', label: 'Dashboard', icon: '📊' },
   { id: 'plan', label: 'Plan', icon: '🗓️' },
   { id: 'accounts', label: 'Accounts', icon: '👛' },
   { id: 'history', label: 'History', icon: '🧾' },
@@ -66,6 +68,7 @@ export default function App() {
 
   const onTip = (t: Tip) => {
     if (t.action.kind === 'plan') setTab('plan')
+    else if (t.action.kind === 'dashboard') setTab('dashboard')
     else if (t.action.kind === 'add') setAdd({ preset: t.action.preset })
     else setPlanForm({ preset: { ...t.action.preset, type: 'expense' } })
   }
@@ -83,9 +86,17 @@ export default function App() {
         {lock && <button onClick={() => setLocked(true)} className="mt-auto rounded-2xl px-3 py-2 text-left text-sm text-slate-500 hover:bg-slate-100">🔒 Lock now</button>}
       </nav>
 
-      <main className="min-w-0 flex-1 px-4 pb-28 pt-5 md:pb-8">
+      <main className="min-w-0 flex-1 px-4 pb-28 pt-3 md:pb-8 md:pt-5">
         <div className="mx-auto max-w-xl">
+          <header className="mb-3 flex items-center justify-between md:hidden">
+            <span className="text-lg font-extrabold">👛 Wallet</span>
+            <span className="flex gap-1">
+              {lock && <button onClick={() => setLocked(true)} className="rounded-full px-3 py-2 text-slate-500 hover:bg-slate-100" aria-label="Lock now">🔒</button>}
+              <button onClick={() => setTab('settings')} className={`rounded-full px-3 py-2 hover:bg-slate-100 ${tab === 'settings' ? 'bg-emerald-100' : ''}`} aria-label="Settings">⚙️</button>
+            </span>
+          </header>
           {tab === 'home' && <Home data={data} onTip={onTip} onPlan={() => setTab('plan')} onOccurrence={setOcc} />}
+          {tab === 'dashboard' && <Dashboard data={data} />}
           {tab === 'plan' && <Plan data={data} onAdd={() => setPlanForm({})} onOccurrence={setOcc} onEdit={(p) => setPlanForm({ editing: p })} />}
           {tab === 'accounts' && <Accounts data={data} onOpen={(id) => { setHistoryAccount(id); setTab('history') }} />}
           {tab === 'history' && <History key={historyAccount ?? 'all'} data={data} accountFilter={historyAccount} onEdit={(t) => setAdd({ editing: t })} />}
@@ -97,8 +108,8 @@ export default function App() {
         className="fixed bottom-20 right-5 z-30 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 active:scale-95 md:hidden"><svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg></button>
 
       <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden" aria-label="Main">
-        {TABS.map((t) => (
-          <button key={t.id} onClick={() => { setTab(t.id); if (t.id === 'history') setHistoryAccount(undefined) }} className={`flex flex-col items-center py-2 text-[11px] font-semibold ${tab === t.id ? 'text-emerald-700' : 'text-slate-500'}`}>
+        {TABS.filter((t) => t.id !== 'settings').map((t) => (
+          <button key={t.id} onClick={() => { setTab(t.id); if (t.id === 'history') setHistoryAccount(undefined) }} className={`flex min-w-0 flex-col items-center py-2 text-[10px] font-semibold min-[380px]:text-[11px] ${tab === t.id ? 'text-emerald-700' : 'text-slate-500'}`}>
             <span className="text-xl">{t.icon}</span>{t.label}
           </button>
         ))}

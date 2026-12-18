@@ -2,10 +2,12 @@ import { addDays, diffDays, label, type Day } from './dates'
 import { formatMoney, toBase } from './money'
 import { rateOf, type Rates, type SafeToSpend } from './forecast'
 import { upcoming } from './schedule'
+import { budgets } from './insights'
 import type { Account, Category, Planned, Txn } from './types'
 
 export type TipAction =
   | { kind: 'plan' }
+  | { kind: 'dashboard' }
   | { kind: 'add'; preset: { type: 'expense' | 'transfer'; amount?: number; categoryId?: string; toAccountId?: string; accountId?: string; note?: string } }
   | { kind: 'plan-new'; preset: { name: string; amount: number; currency: string; accountId: string; categoryId?: string; repeat: Planned['repeat']; startDate: Day } }
 
@@ -13,7 +15,7 @@ export interface Tip {
   /** Stable key used for "Not now" and "Don't show this again". */
   key: string
   /** Type key, for "Don't show this again" on the whole kind of tip. */
-  kind: 'shortfall' | 'bill-short' | 'overspent' | 'leftover' | 'recurring'
+  kind: 'shortfall' | 'bill-short' | 'overspent' | 'budget' | 'leftover' | 'recurring'
   text: string
   actionLabel: string
   action: TipAction
@@ -29,7 +31,7 @@ export function buildTips(args: {
   categories: Category[]
   rates: Rates
 }): Tip[] {
-  const { today, safe, accounts, balances, txns, planned, categories } = args
+  const { today, safe, accounts, balances, txns, planned, categories, rates } = args
   const tips: Tip[] = []
   const acct = (id: string) => accounts.find((a) => a.id === id)
 
@@ -85,6 +87,23 @@ export function buildTips(args: {
           : `You're ${formatMoney(over)} over today's limit.`,
       actionLabel: 'See plan',
       action: { kind: 'plan' },
+    })
+  }
+
+  // 3b. A category budget is nearly used up or will run over at this pace.
+  const b = budgets(txns, categories, rates, today).find((x) => x.state !== 'ok')
+  if (b) {
+    const name = `${b.category.icon} ${b.category.name}`
+    tips.push({
+      key: `budget:${b.category.id}:${today.slice(0, 7)}:${b.state}`,
+      kind: 'budget',
+      text: b.state === 'over'
+        ? `${name} is ${formatMoney(b.spent - b.budget)} over its ${formatMoney(b.budget)} budget this month.`
+        : b.spent >= b.budget * 0.8
+          ? `${name} has used ${Math.round(b.share * 100)}% of its ${formatMoney(b.budget)} budget, with ${b.daysLeft} days left.`
+          : `At this pace, ${name} will reach ${formatMoney(b.projected)} this month, over its ${formatMoney(b.budget)} budget.`,
+      actionLabel: 'See dashboard',
+      action: { kind: 'dashboard' },
     })
   }
 
