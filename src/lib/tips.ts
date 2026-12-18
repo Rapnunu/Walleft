@@ -1,0 +1,181 @@
+import { addDays, diffDays, label, type Day } from './dates'
+import { formatMoney, toBase } from './money'
+import { rateOf, type Rates, type SafeToSpend } from './forecast'
+import { upcoming } from './schedule'
+import type { Account, Category, Planned, Txn } from './types'
+
+export type TipAction =
+  | { kind: 'plan' }
+  | { kind: 'add'; preset: { type: 'expense' | 'transfer'; amount?: number; categoryId?: string; toAccountId?: string; accountId?: string; note?: string } }
+  | { kind: 'plan-new'; preset: { name: string; amount: number; currency: string; accountId: string; categoryId?: string; repeat: Planned['repeat']; startDate: Day } }
+
+export interface Tip {
+  /** Stable key used for "Not now" and "Don't show this again". */
+  key: string
+  /** Type key, for "Don't show this again" on the whole kind of tip. */
+  kind: 'shortfall' | 'bill-short' | 'overspent' | 'leftover' | 'recurring'
+  text: string
+  actionLabel: string
+  action: TipAction
+}
+
+export function buildTips(args: {
+  today: Day
+  safe: SafeToSpend
+  accounts: Account[]
+  balances: Record<string, number>
+  txns: Txn[]
+  planned: Planned[]
+  categories: Category[]
+  rates: Rates
+}): Tip[] {
+  const { today, safe, accounts, balances, txns, planned, categories } = args
+  const tips: Tip[] = []
+  const acct = (id: string) => accounts.find((a) => a.id === id)
+
+  // 1. The forecast dips below the buffer or below zero.
+  if (safe.shortfall) {
+    const s = safe.shortfall
+    const before = safe.nextIncome && safe.nextIncome.date > s.date ? diffDays(safe.nextIncome.date, s.date) : 0
+    const when = label(s.date, today)
+    const tail = before > 0 ? `, ${before} day${before === 1 ? '' : 's'} before your next income` : ''
+    tips.push({
+      key: `shortfall:${s.date}`,
+      kind: 'shortfall',
+      text: s.belowZero
+        ? `You'll be ${formatMoney(s.amount)} short on ${when}${tail}.`
+        : `You'll dip ${formatMoney(s.amount)} below your buffer on ${when}${tail}.`,
+      actionLabel: 'See plan',
+      action: { kind: 'plan' },
+    })
+  }
+
+  // 2. A planned bill is due within 3 days and its account can't cover it.
+  for (const o of upcoming(planned, today, addDays(today, 3), 0)) {
+    if (o.planned.type !== 'expense') continue
+    const a = acct(o.planned.accountId)
+    if (!a) continue
+    const have = balances[a.id] ?? 0
+    if (have >= o.planned.amount) continue
+    const donor = accounts
+      .filter((x) => !x.deleted && !x.archived && x.id !== a.id && x.currency === a.currency)
+      .sort((x, y) => (balances[y.id] ?? 0) - (balances[x.id] ?? 0))[0]
+    const need = o.planned.amount - have
+    tips.push({
+      key: `bill-short:${o.planned.id}:${o.date}`,
+      kind: 'bill-short',
+      text: `${o.planned.name} (${formatMoney(o.planned.amount, a.currency)}) is due ${when(o.date, today)}, but ${a.name} has ${formatMoney(have, a.currency)}.`,
+      actionLabel: donor ? `Move ${formatMoney(need, a.currency)} from ${donor.name}` : 'Add money',
+      action: donor
+        ? { kind: 'add', preset: { type: 'transfer', amount: need, accountId: donor.id, toAccountId: a.id } }
+        : { kind: 'plan' },
+    })
+    break
+  }
+
+  // 3. Spent more than today's limit.
+  if (safe.spentToday > safe.dailyLimit && safe.dailyLimit >= 0) {
+    const over = safe.spentToday - safe.dailyLimit
+    tips.push({
+      key: `overspent:${today}`,
+      kind: 'overspent',
+      text:
+        safe.tomorrowLimit !== null
+          ? `You're ${formatMoney(over)} over today. Tomorrow's limit drops to ${formatMoney(safe.tomorrowLimit)}.`
+          : `You're ${formatMoney(over)} over today's limit.`,
+      actionLabel: 'See plan',
+      action: { kind: 'plan' },
+    })
+  }
+
+  // 4. Last day before income and money is left over.
+  if (safe.days === 1 && safe.nextIncome && safe.leftToday > 0 && !safe.shortfall) {
+    const emergency = categories.find((c) => c.name === 'Emergency' && !c.deleted)
+    const savings = accounts.find((a) => a.type === 'savings' && !a.deleted && !a.archived)
+    const from = accounts.filter((a) => !a.deleted && !a.archived && a.currency === 'PHP' && a.type !== 'savings')
+      .sort((x, y) => (balances[y.id] ?? 0) - (balances[x.id] ?? 0))[0]
+    if (from) {
+      tips.push({
+        key: `leftover:${today}`,
+        kind: 'leftover',
+        text: `You have ${formatMoney(safe.leftToday)} left before your next income.`,
+        actionLabel: savings ? `Move it to ${savings.name}` : 'Set it aside for Emergency',
+        action: savings
+          ? { kind: 'add', preset: { type: 'transfer', amount: safe.leftToday, accountId: from.id, toAccountId: savings.id, note: 'Leftover' } }
+          : { kind: 'add', preset: { type: 'expense', amount: safe.leftToday, accountId: from.id, categoryId: emergency?.id, note: 'Set aside for emergency' } },
+      })
+    }
+  }
+
+  // 5. The same expense keeps coming back.
+  const rec = findRecurring(txns, planned, today)
+  if (rec) {
+    tips.push({
+      key: `recurring:${rec.note.toLowerCase()}:${rec.amount}`,
+      kind: 'recurring',
+      text: `${rec.note} ${formatMoney(rec.amount, rec.currency)} looks ${rec.repeat === 'weekly' ? 'weekly' : 'monthly'}.`,
+      actionLabel: 'Add to plan',
+      action: {
+        kind: 'plan-new',
+        preset: {
+          name: rec.note,
+          amount: rec.amount,
+          currency: rec.currency,
+          accountId: rec.accountId,
+          categoryId: rec.categoryId,
+          repeat: rec.repeat,
+          startDate: rec.next,
+        },
+      },
+    })
+  }
+
+  return tips
+}
+
+function when(d: Day, today: Day): string {
+  const l = label(d, today)
+  return l === 'Today' || l === 'Tomorrow' ? l.toLowerCase() : `on ${l}`
+}
+
+function findRecurring(txns: Txn[], planned: Planned[], today: Day) {
+  const from = addDays(today, -100)
+  const groups = new Map<string, Txn[]>()
+  for (const t of txns) {
+    if (t.deleted || t.type !== 'expense' || t.plannedId || !t.note?.trim() || t.date < from) continue
+    const key = `${t.note.trim().toLowerCase()}|${t.amount}|${t.currency}`
+    groups.set(key, [...(groups.get(key) ?? []), t])
+  }
+  const plannedNames = new Set(planned.filter((p) => !p.deleted).map((p) => p.name.trim().toLowerCase()))
+  for (const list of groups.values()) {
+    if (list.length < 3) continue
+    const note = list[0].note!.trim()
+    if (plannedNames.has(note.toLowerCase())) continue
+    const dates = [...new Set(list.map((t) => t.date))].sort()
+    if (dates.length < 3) continue
+    const gaps = dates.slice(1).map((d, i) => diffDays(d, dates[i]))
+    const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length
+    if (avg < 5) continue // daily habits (like fare) are not bills
+    const repeat: Planned['repeat'] = avg <= 10 ? 'weekly' : 'monthly'
+    const last = dates.at(-1)!
+    const next = repeat === 'weekly' ? addDays(last, 7) : addDays(last, Math.round(avg))
+    const t = list[list.length - 1]
+    return { note, amount: t.amount, currency: t.currency, accountId: t.accountId, categoryId: t.categoryId, repeat, next: next < today ? today : next }
+  }
+  return null
+}
+
+/** Order, filter dismissed, and keep at most two. */
+export function visibleTips(tips: Tip[], dismissed: Record<string, string>, today: Day, max = 2): Tip[] {
+  return tips
+    .filter((t) => {
+      if (dismissed[`kind:${t.kind}`] === 'forever') return false
+      const until = dismissed[t.key]
+      return !until || (until !== 'forever' && until < today)
+    })
+    .slice(0, max)
+}
+
+export function baseOf(amount: number, currency: string, rates: Rates): number {
+  return toBase(amount, currency, rateOf(rates, currency))
+}
