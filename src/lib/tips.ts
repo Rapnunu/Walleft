@@ -93,7 +93,7 @@ export function buildTips(args: {
   // 3b. A category budget is nearly used up or will run over at this pace.
   const b = budgets(txns, categories, rates, today).find((x) => x.state !== 'ok')
   if (b) {
-    const name = `${b.category.icon} ${b.category.name}`
+    const name = b.category.name
     tips.push({
       key: `budget:${b.category.id}:${today.slice(0, 7)}:${b.state}`,
       kind: 'budget',

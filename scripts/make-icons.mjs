@@ -1,4 +1,4 @@
-// Generates simple PNG app icons (no dependencies): a green rounded square with a white wallet.
+// Generates simple PNG app icons (no dependencies): a dark rounded square with a white wallet.
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 
@@ -40,11 +40,10 @@ function png(size, maskable) {
       const i = y * (size * 4 + 1) + 1 + x * 4
       let c = [0, 0, 0, 0]
       if (inRound(x + 0.5, y + 0.5)) {
-        const t = y / size
-        c = [Math.round(5 + t * 8), Math.round(150 - t * 30), Math.round(105 + t * 5), 255] // emerald → teal
+        c = [24, 24, 27, 255] // zinc-900
         if (inBox(x, y, w0, h0, w1, h1, wr)) c = [255, 255, 255, 255]
-        if (inBox(x, y, flap0, fy0, w1, fy1, wr * 0.6)) c = [209, 250, 229, 255]
-        if ((x - dotX) ** 2 + (y - size * 0.5) ** 2 <= dotR * dotR) c = [5, 150, 105, 255]
+        if (inBox(x, y, flap0, fy0, w1, fy1, wr * 0.6)) c = [212, 212, 216, 255]
+        if ((x - dotX) ** 2 + (y - size * 0.5) ** 2 <= dotR * dotR) c = [24, 24, 27, 255]
       }
       px.set(c, i)
     }

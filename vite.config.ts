@@ -15,8 +15,8 @@ export default defineConfig({
         name: 'Wallet',
         short_name: 'Wallet',
         description: 'Know what you can safely spend today and what next week looks like.',
-        theme_color: '#059669',
-        background_color: '#f8fafc',
+        theme_color: '#09090b',
+        background_color: '#fafafa',
         display: 'standalone',
         start_url: '/',
         icons: [

@@ -177,7 +177,7 @@ export function safeToSpend(args: {
   for (const d of window) if (d.balance < lowest.balance) lowest = { balance: d.balance, date: d.date }
 
   const spendable = lowest.balance - buffer
-  const dailyLimit = Math.max(0, Math.floor(spendable / days))
+  const dailyLimit = Math.max(0, Math.floor(spendable / days / 100) * 100)
   const leftToday = dailyLimit - spentToday
 
   let shortfall: SafeToSpend['shortfall'] = null
@@ -197,7 +197,7 @@ export function safeToSpend(args: {
     }
   }
 
-  const tomorrowLimit = days > 1 ? Math.max(0, Math.floor((spendable - spentToday) / (days - 1))) : null
+  const tomorrowLimit = days > 1 ? Math.max(0, Math.floor((spendable - spentToday) / (days - 1) / 100) * 100) : null
 
   return { dailyLimit, leftToday, spentToday, days, periodEnd, nextIncome, buffer, lowest, shortfall, tomorrowLimit }
 }

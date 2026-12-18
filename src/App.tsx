@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ChartColumn, House, CalendarDays, Wallet as WalletIcon, ReceiptText, Settings as SettingsIcon, Lock, Plus } from 'lucide-react'
 import { useData } from './useData'
 import { seedCategories } from './db'
 import { refreshRates } from './lib/fx'
@@ -8,6 +9,7 @@ import type { Planned, Txn } from './lib/types'
 import { QuickAdd, type AddPreset } from './components/QuickAdd'
 import { PlanForm, type PlanPreset } from './components/PlanForm'
 import { OccurrenceSheet } from './components/OccurrenceSheet'
+import { Logo } from './components/icons'
 import { Home } from './screens/Home'
 import { Plan } from './screens/Plan'
 import { Accounts } from './screens/Accounts'
@@ -18,14 +20,13 @@ import { Onboarding } from './screens/Onboarding'
 import { LockScreen } from './screens/LockScreen'
 
 type Tab = 'home' | 'dashboard' | 'plan' | 'accounts' | 'history' | 'settings'
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'home', label: 'Home', icon: '🏠' },
-  { id: 'dashboard', label: 'Dashboard', icon: '📊' },
-  { id: 'plan', label: 'Plan', icon: '🗓️' },
-  { id: 'accounts', label: 'Accounts', icon: '👛' },
-  { id: 'history', label: 'History', icon: '🧾' },
-  { id: 'settings', label: 'Settings', icon: '⚙️' },
-]
+const TABS = [
+  { id: 'home', label: 'Home', Icon: House },
+  { id: 'dashboard', label: 'Dashboard', Icon: ChartColumn },
+  { id: 'plan', label: 'Plan', Icon: CalendarDays },
+  { id: 'accounts', label: 'Accounts', Icon: WalletIcon },
+  { id: 'history', label: 'History', Icon: ReceiptText },
+] as const
 
 export default function App() {
   const data = useData()
@@ -41,6 +42,7 @@ export default function App() {
   useEffect(() => { seedCategories() }, [])
   // Start unlocked when no PIN is set, so setting one later doesn't lock you out at once.
   useEffect(() => { if (data.ready && !lock) setLocked(false) }, [data.ready, lock])
+  useEffect(() => { window.scrollTo(0, 0) }, [tab])
 
   // Auto-lock after time in the background.
   useEffect(() => {
@@ -62,7 +64,7 @@ export default function App() {
     return () => window.removeEventListener('online', run)
   }, [currencies])
 
-  if (!data.ready) return <div className="flex h-full items-center justify-center text-slate-400">Loading…</div>
+  if (!data.ready) return <div className="flex h-full items-center justify-center text-sm text-zinc-400">Loading…</div>
   if (lock && locked) return <LockScreen lock={lock} onUnlock={() => setLocked(false)} />
   if (!data.settings.onboarded) return <Onboarding />
 
@@ -72,45 +74,65 @@ export default function App() {
     else if (t.action.kind === 'add') setAdd({ preset: t.action.preset })
     else setPlanForm({ preset: { ...t.action.preset, type: 'expense' } })
   }
+  const go = (id: Tab) => { setTab(id); if (id === 'history') setHistoryAccount(undefined) }
 
   return (
-    <div className="mx-auto flex min-h-full max-w-5xl">
-      <nav className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col gap-1 p-4 md:flex" aria-label="Main">
-        <p className="mb-4 px-3 text-xl font-extrabold">👛 Wallet</p>
-        {TABS.map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)} className={`rounded-2xl px-3 py-2.5 text-left font-semibold ${tab === t.id ? 'bg-emerald-100 text-emerald-800' : 'text-slate-600 hover:bg-slate-100'}`}>
-            <span className="mr-2">{t.icon}</span>{t.label}
+    <div className="min-h-full md:pl-64">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-zinc-200/80 bg-white px-4 py-6 md:flex">
+        <Logo className="px-2" />
+        <button onClick={() => setAdd({})} className="mt-7 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-zinc-900 text-sm font-medium text-white hover:bg-zinc-800">
+          <Plus className="h-4 w-4" strokeWidth={2.5} /> New entry
+        </button>
+        <nav className="mt-6 flex flex-col gap-0.5" aria-label="Main">
+          {TABS.map(({ id, label, Icon }) => (
+            <button key={id} onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined}
+              className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition ${tab === id ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900'}`}>
+              <Icon className="h-[18px] w-[18px]" strokeWidth={tab === id ? 2.25 : 1.75} />{label}
+            </button>
+          ))}
+        </nav>
+        <div className="mt-auto flex flex-col gap-0.5 border-t border-zinc-100 pt-4">
+          <button onClick={() => go('settings')} aria-current={tab === 'settings' ? 'page' : undefined}
+            className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium ${tab === 'settings' ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900'}`}>
+            <SettingsIcon className="h-[18px] w-[18px]" strokeWidth={1.75} />Settings
           </button>
-        ))}
-        <button onClick={() => setAdd({})} className="mt-4 rounded-2xl bg-emerald-600 px-3 py-3 font-bold text-white">+ Add</button>
-        {lock && <button onClick={() => setLocked(true)} className="mt-auto rounded-2xl px-3 py-2 text-left text-sm text-slate-500 hover:bg-slate-100">🔒 Lock now</button>}
-      </nav>
-
-      <main className="min-w-0 flex-1 px-4 pb-28 pt-3 md:pb-8 md:pt-5">
-        <div className="mx-auto max-w-xl">
-          <header className="mb-3 flex items-center justify-between md:hidden">
-            <span className="text-lg font-extrabold">👛 Wallet</span>
-            <span className="flex gap-1">
-              {lock && <button onClick={() => setLocked(true)} className="rounded-full px-3 py-2 text-slate-500 hover:bg-slate-100" aria-label="Lock now">🔒</button>}
-              <button onClick={() => setTab('settings')} className={`rounded-full px-3 py-2 hover:bg-slate-100 ${tab === 'settings' ? 'bg-emerald-100' : ''}`} aria-label="Settings">⚙️</button>
-            </span>
-          </header>
-          {tab === 'home' && <Home data={data} onTip={onTip} onPlan={() => setTab('plan')} onOccurrence={setOcc} />}
-          {tab === 'dashboard' && <Dashboard data={data} />}
-          {tab === 'plan' && <Plan data={data} onAdd={() => setPlanForm({})} onOccurrence={setOcc} onEdit={(p) => setPlanForm({ editing: p })} />}
-          {tab === 'accounts' && <Accounts data={data} onOpen={(id) => { setHistoryAccount(id); setTab('history') }} />}
-          {tab === 'history' && <History key={historyAccount ?? 'all'} data={data} accountFilter={historyAccount} onEdit={(t) => setAdd({ editing: t })} />}
-          {tab === 'settings' && <Settings data={data} />}
+          {lock && (
+            <button onClick={() => setLocked(true)} className="flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900">
+              <Lock className="h-[18px] w-[18px]" strokeWidth={1.75} />Lock now
+            </button>
+          )}
         </div>
+      </aside>
+
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-zinc-200/70 bg-zinc-50/85 px-4 backdrop-blur-md md:hidden">
+        <Logo />
+        <div className="flex items-center gap-1">
+          {lock && <button onClick={() => setLocked(true)} className="rounded-full p-2.5 text-zinc-500 hover:bg-zinc-100" aria-label="Lock now"><Lock className="h-5 w-5" strokeWidth={1.75} /></button>}
+          <button onClick={() => go('settings')} className={`rounded-full p-2.5 hover:bg-zinc-100 ${tab === 'settings' ? 'text-zinc-900' : 'text-zinc-500'}`} aria-label="Settings"><SettingsIcon className="h-5 w-5" strokeWidth={1.75} /></button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 pb-32 pt-5 md:px-8 md:pb-12 md:pt-10 lg:px-10">
+        {tab === 'home' && <Home data={data} onTip={onTip} onPlan={() => setTab('plan')} onOccurrence={setOcc} />}
+        {tab === 'dashboard' && <Dashboard data={data} />}
+        {tab === 'plan' && <Plan data={data} onAdd={() => setPlanForm({})} onOccurrence={setOcc} onEdit={(p) => setPlanForm({ editing: p })} />}
+        {tab === 'accounts' && <Accounts data={data} onOpen={(id) => { setHistoryAccount(id); setTab('history') }} />}
+        {tab === 'history' && <History key={historyAccount ?? 'all'} data={data} accountFilter={historyAccount} onEdit={(t) => setAdd({ editing: t })} />}
+        {tab === 'settings' && <Settings data={data} />}
       </main>
 
+      {/* Mobile add button and tab bar */}
       <button onClick={() => setAdd({})} aria-label="Add entry"
-        className="fixed bottom-20 right-5 z-30 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 active:scale-95 md:hidden"><svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg></button>
-
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden" aria-label="Main">
-        {TABS.filter((t) => t.id !== 'settings').map((t) => (
-          <button key={t.id} onClick={() => { setTab(t.id); if (t.id === 'history') setHistoryAccount(undefined) }} className={`flex min-w-0 flex-col items-center py-2 text-[10px] font-semibold min-[380px]:text-[11px] ${tab === t.id ? 'text-emerald-700' : 'text-slate-500'}`}>
-            <span className="text-xl">{t.icon}</span>{t.label}
+        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-900 text-white shadow-lg shadow-zinc-900/25 transition active:scale-95 md:hidden">
+        <Plus className="h-6 w-6" strokeWidth={2.5} />
+      </button>
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-zinc-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden" aria-label="Main">
+        {TABS.map(({ id, label, Icon }) => (
+          <button key={id} onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined}
+            className={`flex min-w-0 flex-col items-center gap-1 pb-2 pt-2.5 text-[10px] font-medium min-[380px]:text-[11px] ${tab === id ? 'text-zinc-900' : 'text-zinc-400'}`}>
+            <Icon className="h-[22px] w-[22px]" strokeWidth={tab === id ? 2.25 : 1.75} />{label}
           </button>
         ))}
       </nav>

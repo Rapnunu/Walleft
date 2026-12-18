@@ -52,21 +52,21 @@ export async function saveSettings(patch: Partial<Settings>): Promise<void> {
 }
 
 export const DEFAULT_CATEGORIES: { name: string; group: Category['group']; icon: string }[] = [
-  { name: 'Food', group: 'need', icon: '🍚' },
-  { name: 'Transport', group: 'need', icon: '🚌' },
-  { name: 'Medical', group: 'need', icon: '💊' },
-  { name: 'Emergency', group: 'need', icon: '🆘' },
-  { name: 'Bills', group: 'need', icon: '🧾' },
-  { name: 'School', group: 'need', icon: '📚' },
-  { name: 'Load & internet', group: 'need', icon: '📶' },
-  { name: 'Fun', group: 'want', icon: '🎉' },
-  { name: 'Shopping', group: 'want', icon: '🛍️' },
-  { name: 'Eating out', group: 'want', icon: '🍔' },
-  { name: 'Savings', group: 'savings', icon: '🐖' },
-  { name: 'Allowance', group: 'income', icon: '💵' },
-  { name: 'Salary', group: 'income', icon: '💼' },
-  { name: 'Client pay', group: 'income', icon: '💻' },
-  { name: 'Other income', group: 'income', icon: '➕' },
+  { name: 'Food', group: 'need', icon: '' },
+  { name: 'Transport', group: 'need', icon: '' },
+  { name: 'Medical', group: 'need', icon: '' },
+  { name: 'Emergency', group: 'need', icon: '' },
+  { name: 'Bills', group: 'need', icon: '' },
+  { name: 'School', group: 'need', icon: '' },
+  { name: 'Load & internet', group: 'need', icon: '' },
+  { name: 'Fun', group: 'want', icon: '' },
+  { name: 'Shopping', group: 'want', icon: '' },
+  { name: 'Eating out', group: 'want', icon: '' },
+  { name: 'Savings', group: 'savings', icon: '' },
+  { name: 'Allowance', group: 'income', icon: '' },
+  { name: 'Salary', group: 'income', icon: '' },
+  { name: 'Client pay', group: 'income', icon: '' },
+  { name: 'Other income', group: 'income', icon: '' },
 ]
 
 export async function seedCategories(): Promise<void> {

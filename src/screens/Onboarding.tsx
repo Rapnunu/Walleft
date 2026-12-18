@@ -4,7 +4,9 @@ import { db, saveSettings, seedCategories, stamp } from '../db'
 import { addDays, today } from '../lib/dates'
 import { toMinor } from '../lib/money'
 import type { Account, AccountType, Planned, Repeat } from '../lib/types'
-import { Button, Card, Field, inputCls } from '../components/ui'
+import { ArrowLeft, ArrowRight, CalendarDays, Gauge, Plus, ShieldCheck, Upload } from 'lucide-react'
+import { Button, Card, Field, Notice, Segmented, inputCls } from '../components/ui'
+import { Logo } from '../components/icons'
 import { REPEAT_LABELS } from '../components/PlanForm'
 
 interface Draft { name: string; type: AccountType; balance: string }
@@ -41,71 +43,99 @@ export function Onboarding() {
     await saveSettings({ onboarded: true })
   }
 
+  const step0Next = () => { const first = accounts.findIndex((a) => a.name.trim()); if (!accounts[into]?.name.trim()) setInto(first); setStep(1) }
+
   return (
-    <div className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-5 p-5">
-      <div className="text-center">
-        <p className="text-5xl">👛</p>
-        <h1 className="mt-2 text-3xl font-extrabold">Wallet</h1>
-        <p className="text-slate-600">Know what you can spend today, and what next week looks like.</p>
+    <div className="flex min-h-full flex-col bg-zinc-50">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5 md:px-8">
+        <Logo />
+        <span className="text-[13px] text-zinc-500">Step {step + 1} of 2</span>
+      </header>
+      <div className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-10 px-5 pb-10 md:grid-cols-2 md:px-8">
+        <div className="hidden md:block">
+          <h1 className="text-4xl font-semibold leading-tight tracking-tight">Know what you can spend today, and what next week looks like.</h1>
+          <ul className="mt-8 space-y-4 text-[15px] text-zinc-600">
+            <li className="flex gap-3"><Gauge className="mt-0.5 h-5 w-5 shrink-0 text-zinc-900" strokeWidth={1.75} />A daily safe-to-spend number that keeps a buffer for your needs.</li>
+            <li className="flex gap-3"><CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-zinc-900" strokeWidth={1.75} />Plan allowance, salary and bills, and see your balance weeks ahead.</li>
+            <li className="flex gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-zinc-900" strokeWidth={1.75} />Your data stays on this device. No bank logins, no OTPs.</li>
+          </ul>
+        </div>
+
+        <div className="w-full">
+          <div className="mb-5 md:hidden">
+            <h1 className="text-2xl font-semibold tracking-tight">Know what you can spend today.</h1>
+            <p className="mt-1 text-sm text-zinc-500">Set up takes about a minute.</p>
+          </div>
+
+          {step === 0 && (
+            <Card className="space-y-5 sm:p-6">
+              <div>
+                <h2 className="text-lg font-semibold tracking-tight">Where is your money right now?</h2>
+                <p className="mt-1 text-[13px] text-zinc-500">Just nicknames and balances. Never enter account numbers or PINs.</p>
+              </div>
+              <div className="space-y-2.5">
+                {accounts.map((a, i) => (
+                  <div key={i} className="flex gap-2">
+                    <input className={`${inputCls} min-w-0 flex-1`} value={a.name} placeholder="Name" aria-label="Account name" onChange={(e) => setAccounts(accounts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                    <input className={`${inputCls.replace('w-full', 'w-32')} num shrink-0 text-right`} inputMode="decimal" value={a.balance} placeholder="₱0" aria-label={`${a.name} balance`} onChange={(e) => setAccounts(accounts.map((x, j) => (j === i ? { ...x, balance: e.target.value.replace(/[^0-9.]/g, '') } : x)))} />
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[['Maya', 'ewallet'], ['Bank', 'bank'], ['Savings', 'savings']].map(([n, t]) => (
+                  <button key={n} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-700 hover:bg-zinc-50" onClick={() => setAccounts([...accounts, { name: n, type: t as AccountType, balance: '' }])}>
+                    <Plus className="h-3.5 w-3.5" />{n}
+                  </button>
+                ))}
+              </div>
+              <Button className="w-full" onClick={step0Next} disabled={!accounts.some((a) => a.name.trim())}>Next <ArrowRight className="h-4 w-4" /></Button>
+              <Button kind="ghost" className="w-full" onClick={() => file.current?.click()}><Upload className="h-4 w-4" />Restore from a backup instead</Button>
+              {error && <Notice tone="error">{error}</Notice>}
+              <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={async (e) => {
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if (!f) return
+                if (f.size > 20_000_000) return setError('That file is too large to be a Wallet backup.')
+                try { await importJson(await f.text()); await saveSettings({ onboarded: true }) } catch (err) { setError((err as Error).message) }
+              }} />
+            </Card>
+          )}
+
+          {step === 1 && (
+            <Card className="space-y-5 sm:p-6">
+              <div className="flex items-start gap-3">
+                <button className="-ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100" onClick={() => setStep(0)} aria-label="Back"><ArrowLeft className="h-4 w-4" /></button>
+                <div>
+                  <h2 className="text-lg font-semibold tracking-tight">How do you get money?</h2>
+                  <p className="mt-1 text-[13px] text-zinc-500">Wallet uses this to forecast your balance.</p>
+                </div>
+              </div>
+              <Segmented value={kind} className="w-full" onChange={(k) => { setKind(k); setRepeat(k === 'Allowance' ? 'weekly' : k === 'Salary' ? 'semimonthly' : 'monthly') }}
+                options={(['Allowance', 'Salary', 'Client pay'] as const).map((k) => ({ value: k, label: k }))} />
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Amount (₱)"><input inputMode="decimal" className={`${inputCls} num`} value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} /></Field>
+                <Field label="How often">
+                  <select className={inputCls} value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat)}>
+                    {Object.entries(REPEAT_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                </Field>
+                <Field label="Next one arrives"><input type="date" className={inputCls} value={next} onChange={(e) => setNext(e.target.value || today())} /></Field>
+                <Field label="Into">
+                  <select className={inputCls} value={into} onChange={(e) => setInto(Number(e.target.value))}>
+                    {accounts.map((a, i) => a.name.trim() && <option key={i} value={i}>{a.name}</option>)}
+                  </select>
+                </Field>
+              </div>
+              {kind === 'Client pay' && <Notice>Paid in dollars? Add a USD account later in Accounts and plan it there.</Notice>}
+              <div className="space-y-2">
+                <Button className="w-full" onClick={() => finish(true)} disabled={toMinor(amount) <= 0}>Start using Wallet</Button>
+                <Button kind="ghost" className="w-full" onClick={() => finish(false)}>Skip for now</Button>
+              </div>
+            </Card>
+          )}
+          <p className="mt-4 text-center text-xs text-zinc-400 md:text-left">Your data stays on this device. Wallet never asks for OTPs or bank logins.</p>
+        </div>
       </div>
-
-      {step === 0 && (
-        <Card className="space-y-4">
-          <h2 className="text-lg font-bold">Where is your money right now?</h2>
-          <p className="text-sm text-slate-500">Just nicknames and balances. Never enter account numbers or PINs.</p>
-          {accounts.map((a, i) => (
-            <div key={i} className="flex gap-2">
-              <input className={inputCls} value={a.name} placeholder="Name" aria-label="Account name" onChange={(e) => setAccounts(accounts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-              <input className={`${inputCls} w-32`} inputMode="decimal" value={a.balance} placeholder="₱0" aria-label={`${a.name} balance`} onChange={(e) => setAccounts(accounts.map((x, j) => (j === i ? { ...x, balance: e.target.value.replace(/[^0-9.]/g, '') } : x)))} />
-            </div>
-          ))}
-          <div className="flex flex-wrap gap-2 text-sm">
-            {[['Maya', 'ewallet'], ['Bank', 'bank'], ['Savings', 'savings']].map(([n, t]) => (
-              <button key={n} className="rounded-full px-3 py-1.5 ring-1 ring-slate-200" onClick={() => setAccounts([...accounts, { name: n, type: t as AccountType, balance: '' }])}>+ {n}</button>
-            ))}
-          </div>
-          <Button className="w-full" onClick={() => { const first = accounts.findIndex((a) => a.name.trim()); if (!accounts[into]?.name.trim()) setInto(first); setStep(1) }} disabled={!accounts.some((a) => a.name.trim())}>Next</Button>
-          <button className="w-full text-sm font-semibold text-emerald-700" onClick={() => file.current?.click()}>Restore from a backup instead</button>
-          {error && <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{error}</p>}
-          <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={async (e) => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (!f) return
-            if (f.size > 20_000_000) return setError('That file is too large to be a Wallet backup.')
-            try { await importJson(await f.text()); await saveSettings({ onboarded: true }) } catch (err) { setError((err as Error).message) }
-          }} />
-        </Card>
-      )}
-
-      {step === 1 && (
-        <Card className="space-y-4">
-          <h2 className="text-lg font-bold">How do you get money?</h2>
-          <div className="flex gap-2">
-            {(['Allowance', 'Salary', 'Client pay'] as const).map((k) => (
-              <button key={k} onClick={() => { setKind(k); setRepeat(k === 'Allowance' ? 'weekly' : k === 'Salary' ? 'semimonthly' : 'monthly') }}
-                className={`flex-1 rounded-2xl px-3 py-2 text-sm font-semibold ring-1 ${kind === k ? 'bg-emerald-600 text-white ring-emerald-600' : 'ring-slate-200'}`}>{k}</button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Amount (₱)"><input inputMode="decimal" className={inputCls} value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} /></Field>
-            <Field label="How often">
-              <select className={inputCls} value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat)}>
-                {Object.entries(REPEAT_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </Field>
-            <Field label="Next one arrives"><input type="date" className={inputCls} value={next} onChange={(e) => setNext(e.target.value || today())} /></Field>
-            <Field label="Into">
-              <select className={inputCls} value={into} onChange={(e) => setInto(Number(e.target.value))}>
-                {accounts.map((a, i) => a.name.trim() && <option key={i} value={i}>{a.name}</option>)}
-              </select>
-            </Field>
-          </div>
-          {kind === 'Client pay' && <p className="text-xs text-slate-500">Paid in dollars? Add a USD account later in Accounts and plan it there.</p>}
-          <Button className="w-full" onClick={() => finish(true)} disabled={toMinor(amount) <= 0}>Start using Wallet</Button>
-          <Button kind="ghost" className="w-full" onClick={() => finish(false)}>Skip for now</Button>
-        </Card>
-      )}
-      <p className="text-center text-xs text-slate-400">Your data stays on this device. Wallet never asks for OTPs or bank logins.</p>
     </div>
   )
 }

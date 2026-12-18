@@ -4,7 +4,8 @@ import type { Data } from '../useData'
 import { today } from '../lib/dates'
 import { fromMinor, toMinor } from '../lib/money'
 import type { Txn, TxnType } from '../lib/types'
-import { Button, Field, inputCls, Segmented, Sheet } from './ui'
+import { Button, Field, inputCls, Notice, Segmented, Sheet } from './ui'
+import { CatIcon } from './icons'
 
 export interface AddPreset {
   type?: TxnType
@@ -80,25 +81,25 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
   return (
     <Sheet open={open} onClose={onClose} title={editing ? 'Edit entry' : 'Add'}>
       {accounts.length === 0 ? (
-        <p className="text-slate-600">Add an account first, like Cash or GCash.</p>
+        <p className="text-sm text-zinc-600">Add an account first, like Cash or GCash.</p>
       ) : (
         <form onSubmit={save} className="space-y-4">
           <Segmented value={type} onChange={(v) => { setType(v); setCategoryId(undefined) }} options={[
             { value: 'expense', label: 'Spent' }, { value: 'income', label: 'Received' }, { value: 'transfer', label: 'Move' },
           ]} />
-          <div className="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-2">
-            <span className="text-3xl font-bold text-slate-400">{account?.currency === 'PHP' ? '₱' : account?.currency}</span>
+          <div className="flex items-baseline gap-2 border-b border-zinc-200 pb-3 focus-within:border-zinc-900">
+            <span className="text-3xl font-medium text-zinc-400">{account?.currency === 'PHP' ? '₱' : account?.currency}</span>
             <input autoFocus inputMode="decimal" aria-label="Amount" placeholder="0" value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
-              className="num w-full bg-transparent text-4xl font-bold outline-none" />
+              className="num w-full bg-transparent text-[40px] font-semibold tracking-tight outline-none placeholder:text-zinc-300" />
           </div>
 
           {type !== 'transfer' && (
             <div className="flex flex-wrap gap-2">
               {cats.map((c) => (
-                <button type="button" key={c.id} onClick={() => setCategoryId(c.id)}
-                  className={`rounded-full px-3 py-2 text-sm font-medium ring-1 transition ${categoryId === c.id ? 'bg-emerald-600 text-white ring-emerald-600' : 'bg-white text-slate-700 ring-slate-200'}`}>
-                  {c.icon} {c.name}
+                <button type="button" key={c.id} onClick={() => setCategoryId(c.id)} aria-pressed={categoryId === c.id}
+                  className={`inline-flex h-9 items-center gap-2 rounded-xl border pl-1.5 pr-3 text-[13px] font-medium transition ${categoryId === c.id ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300'}`}>
+                  <CatIcon category={c} size="sm" />{c.name}
                 </button>
               ))}
             </div>
@@ -143,11 +144,11 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
             <input className={inputCls} maxLength={200} value={note} placeholder={type === 'expense' ? 'e.g. Jeep to school' : ''} onChange={(e) => setNote(e.target.value)} />
           </Field>
           {account && (type === 'expense' || type === 'transfer') && toMinor(amount) > (data.balances[account.id] ?? 0) - (editing && editing.accountId === account.id ? -editing.amount : 0) && (
-            <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">This is more than {account.name} has right now. Check the account, or save anyway.</p>
+            <Notice tone="warning">This is more than {account.name} has right now. Check the account, or save anyway.</Notice>
           )}
-          {error && <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{error}</p>}
+          {error && <Notice tone="error">{error}</Notice>}
           <div className="flex gap-2">
-            {editing && <Button kind="ghost" onClick={async () => { await deleteTxn(editing); onClose() }} className="text-rose-600">Delete</Button>}
+            {editing && <Button kind="outline" onClick={async () => { await deleteTxn(editing); onClose() }} className="text-red-600">Delete</Button>}
             <Button type="submit" className="flex-1">Save</Button>
           </div>
         </form>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ArrowRight, Delete, Lock } from 'lucide-react'
 import { verifyPin } from '../lib/lock'
 import type { Settings } from '../lib/types'
 
@@ -51,21 +52,27 @@ export function LockScreen({ lock, onUnlock }: { lock: NonNullable<Settings['loc
     if (next.length === 8) submit(next)
   }
 
+  const key = 'h-16 w-16 rounded-2xl text-2xl font-medium tabular-nums transition-colors sm:h-[68px] sm:w-[68px]'
   return (
-    <div className="flex min-h-full flex-col items-center justify-center gap-6 bg-gradient-to-b from-emerald-600 to-teal-700 p-6 text-white">
-      <p className="text-5xl">🔒</p>
-      <h1 className="text-xl font-bold">Enter your PIN</h1>
-      <div className="flex h-4 gap-3" aria-live="polite" aria-label={`${pin.length} digits entered`}>
-        {Array.from({ length: Math.max(4, pin.length) }, (_, i) => <span key={i} className={`h-3.5 w-3.5 rounded-full ${i < pin.length ? 'bg-white' : 'bg-white/30'}`} />)}
-      </div>
-      <p className="h-5 text-sm text-amber-200" role="alert">{wait > 0 ? `Try again in ${wait}s` : error}</p>
-      <div className="grid grid-cols-3 gap-3">
-        {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-          <button key={d} onClick={() => press(d)} className="h-16 w-16 rounded-full bg-white/15 text-2xl font-semibold active:bg-white/30">{d}</button>
-        ))}
-        <button onClick={() => setPin(pin.slice(0, -1))} className="h-16 w-16 rounded-full text-lg" aria-label="Delete">⌫</button>
-        <button onClick={() => press('0')} className="h-16 w-16 rounded-full bg-white/15 text-2xl font-semibold active:bg-white/30">0</button>
-        <button onClick={() => submit(pin)} disabled={pin.length < 4} className="h-16 w-16 rounded-full bg-white text-lg font-bold text-emerald-700 disabled:opacity-40" aria-label="Unlock">OK</button>
+    <div className="flex min-h-full flex-col items-center justify-center bg-zinc-950 p-6 text-white">
+      <div className="flex w-full max-w-xs flex-col items-center gap-7">
+        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10"><Lock className="h-5 w-5" strokeWidth={1.75} /></span>
+        <div className="text-center">
+          <h1 className="text-xl font-semibold tracking-tight">Wallet is locked</h1>
+          <p className="mt-1 text-sm text-zinc-400">Enter your PIN, or type it on your keyboard.</p>
+        </div>
+        <div className="flex h-4 gap-3" aria-live="polite" aria-label={`${pin.length} digits entered`}>
+          {Array.from({ length: Math.max(4, pin.length) }, (_, i) => <span key={i} className={`h-3 w-3 rounded-full transition-colors ${i < pin.length ? 'bg-white' : 'bg-white/20'}`} />)}
+        </div>
+        <p className="-my-3 h-5 text-sm text-amber-300" role="alert">{wait > 0 ? `Try again in ${wait}s` : error}</p>
+        <div className="grid grid-cols-3 gap-3">
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+            <button key={d} onClick={() => press(d)} className={`${key} bg-white/[0.07] hover:bg-white/[0.12] active:bg-white/20`}>{d}</button>
+          ))}
+          <button onClick={() => setPin(pin.slice(0, -1))} className={`${key} inline-flex items-center justify-center text-zinc-400 hover:text-white`} aria-label="Delete"><Delete className="h-6 w-6" strokeWidth={1.75} /></button>
+          <button onClick={() => press('0')} className={`${key} bg-white/[0.07] hover:bg-white/[0.12] active:bg-white/20`}>0</button>
+          <button onClick={() => submit(pin)} disabled={pin.length < 4} className={`${key} inline-flex items-center justify-center bg-white text-zinc-950 disabled:opacity-30`} aria-label="Unlock"><ArrowRight className="h-6 w-6" /></button>
+        </div>
       </div>
     </div>
   )

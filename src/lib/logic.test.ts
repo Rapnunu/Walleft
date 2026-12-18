@@ -183,8 +183,8 @@ describe('QA fixes', () => {
 
 describe('dashboard', () => {
   const cats: Category[] = [
-    { ...base, id: 'food', name: 'Food', group: 'need', icon: '🍚', monthlyBudget: 300000 },
-    { ...base, id: 'fun', name: 'Fun', group: 'want', icon: '🎉' },
+    { ...base, id: 'food', name: 'Food', group: 'need', icon: '', monthlyBudget: 300000 },
+    { ...base, id: 'fun', name: 'Fun', group: 'want', icon: '' },
   ]
   const today = '2026-12-18' // a Friday
   const txns = [

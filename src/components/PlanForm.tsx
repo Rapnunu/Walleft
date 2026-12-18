@@ -4,7 +4,7 @@ import type { Data } from '../useData'
 import { today } from '../lib/dates'
 import { fromMinor, toMinor } from '../lib/money'
 import type { Certainty, Planned, Repeat } from '../lib/types'
-import { Button, Field, inputCls, Segmented, Sheet } from './ui'
+import { Button, Field, inputCls, Notice, Segmented, Sheet } from './ui'
 
 export type PlanPreset = Partial<Pick<Planned, 'name' | 'amount' | 'currency' | 'accountId' | 'categoryId' | 'repeat' | 'startDate' | 'type'>>
 
@@ -74,7 +74,7 @@ export function PlanForm({ open, onClose, data, editing, preset }: { open: boole
         <Field label="Category">
           <select className={inputCls} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
             <option value="">None</option>
-            {cats.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+            {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </Field>
         {type === 'income' && (
@@ -85,9 +85,9 @@ export function PlanForm({ open, onClose, data, editing, preset }: { open: boole
         {repeat !== 'none' && (
           <Field label="Ends (optional)"><input type="date" className={inputCls} value={endDate} onChange={(e) => setEndDate(e.target.value)} /></Field>
         )}
-        {error && <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{error}</p>}
+        {error && <Notice tone="error">{error}</Notice>}
         <div className="flex gap-2">
-          {editing && <Button kind="ghost" className="text-rose-600" onClick={async () => { await deletePlanned(editing.id); onClose() }}>Delete</Button>}
+          {editing && <Button kind="outline" className="text-red-600" onClick={async () => { await deletePlanned(editing.id); onClose() }}>Delete</Button>}
           <Button type="submit" className="flex-1">Save</Button>
         </div>
       </form>
