@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, addMonths, diffDays, label } from './dates'
 import { formatMoney, toMinor } from './money'
-import { occurrences, upcoming } from './schedule'
-import { accountBalances, autoBuffer, DEFAULT_BUFFER, forecast, safeToSpend, totalInBase } from './forecast'
+import { findPlannedMatch, occurrences, upcoming } from './schedule'
+import { accountBalances, autoBuffer, DEFAULT_BUFFER, forecast, futureAsPlanned, safeToSpend, spentOn, totalInBase } from './forecast'
 import { buildTips, visibleTips } from './tips'
 import { parseRates } from './fx'
 import type { Account, Category, Planned, Txn } from './types'
@@ -155,5 +155,27 @@ describe('fx', () => {
   it('parses both API shapes', () => {
     expect(parseRates({ result: 'success', rates: { USD: 0.017 } })).toEqual({ USD: 0.017 })
     expect(parseRates([{ base: 'PHP', quote: 'USD', rate: 0.017 }])).toEqual({ USD: 0.017 })
+  })
+})
+
+describe('QA fixes', () => {
+  const today = '2026-12-18'
+  it('links a hand-logged allowance to the planned one', () => {
+    const p = plan({ id: 'allow', type: 'income', amount: 300000, startDate: '2026-12-23', repeat: 'weekly', categoryId: 'allowance' })
+    expect(findPlannedMatch([p], { type: 'income', accountId: 'cash', categoryId: 'allowance', date: '2026-12-22' })).toEqual({ planned: p, date: '2026-12-23' })
+    expect(findPlannedMatch([p], { type: 'income', accountId: 'gcash', categoryId: 'allowance', date: '2026-12-22' })).toBeNull()
+    expect(findPlannedMatch([p], { type: 'income', accountId: 'cash', categoryId: 'allowance', date: '2026-12-18' })).toBeNull()
+    expect(findPlannedMatch([{ ...p, handled: ['2026-12-23'] }], { type: 'income', accountId: 'cash', categoryId: 'allowance', date: '2026-12-23' })).toBeNull()
+  })
+  it("doesn't count balance adjustments as spending", () => {
+    const txns = [txn({ id: 'a', type: 'expense', amount: 10000, date: today, adjustment: true }), txn({ id: 'b', type: 'expense', amount: 500, date: today, categoryId: 'food' })]
+    expect(spentOn(txns, {}, today)).toBe(500)
+  })
+  it('leaves future-dated entries out of the balance and puts them in the forecast', () => {
+    const accounts = [acct('cash', 100000)]
+    const txns = [txn({ id: 'f', type: 'income', amount: 300000, date: '2026-12-20', note: 'Allowance' })]
+    expect(accountBalances(accounts, txns, today)).toEqual({ cash: 100000 })
+    const fc = forecast(100000, futureAsPlanned(txns, today), {}, today, 4)
+    expect(fc.days.map((d) => d.balance)).toEqual([100000, 100000, 400000, 400000])
   })
 })

@@ -8,7 +8,7 @@ import { REPEAT_LABELS } from '../components/PlanForm'
 
 export function Plan({ data, onAdd, onOccurrence, onEdit }: { data: Data; onAdd: () => void; onOccurrence: (o: Occurrence) => void; onEdit: (p: Planned) => void }) {
   const hide = data.settings.hideBalances
-  const fc = forecast(data.total, data.planned, data.rates, data.today, 30)
+  const fc = forecast(data.total, data.plannedAndFuture, data.rates, data.today, 30)
   const rows = fc.days.filter((d) => d.items.length > 0)
   return (
     <div className="space-y-4">
@@ -28,10 +28,11 @@ export function Plan({ data, onAdd, onOccurrence, onEdit }: { data: Data; onAdd:
                   </span>
                 </div>
                 {d.items.map((o) => (
-                  <button key={o.planned.id + o.date} onClick={() => onOccurrence(o)} className="flex w-full items-center justify-between rounded-xl py-1.5 text-left hover:bg-slate-50">
+                  <button key={o.planned.id + o.date} onClick={() => !o.planned.id.startsWith('txn:') && onOccurrence(o)} className="flex w-full items-center justify-between rounded-xl py-1.5 text-left hover:bg-slate-50">
                     <span className="font-medium">
                       {o.planned.name}
                       {o.overdue && <span className="ml-2 rounded-full bg-rose-50 px-2 py-0.5 text-xs text-rose-700">overdue</span>}
+                      {o.planned.id.startsWith('txn:') && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">logged</span>}
                       {o.planned.certainty === 'maybe' && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">maybe</span>}
                     </span>
                     <Money value={o.planned.type === 'income' ? o.planned.amount : -o.planned.amount} currency={o.planned.currency} sign hide={hide}

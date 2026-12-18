@@ -33,6 +33,16 @@ export function LockScreen({ lock, onUnlock }: { lock: NonNullable<Settings['loc
     setPin('')
   }
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (/^\d$/.test(e.key)) press(e.key)
+      else if (e.key === 'Backspace') setPin((p) => p.slice(0, -1))
+      else if (e.key === 'Enter' && pin.length >= 4) submit(pin)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   const press = (d: string) => {
     if (wait > 0) return
     const next = (pin + d).slice(0, 8)

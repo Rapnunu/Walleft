@@ -14,7 +14,7 @@ export function Home({ data, onTip, onPlan, onOccurrence }: { data: Data; onTip:
   const [revealed, setRevealed] = useState(false)
   const [horizon, setHorizon] = useState<'7' | '14' | '30'>('7')
   const hide = settings.hideBalances && !revealed
-  const fc = forecast(data.total, data.planned, data.rates, today, Number(horizon))
+  const fc = forecast(data.total, data.plannedAndFuture, data.rates, today, Number(horizon))
   const next = upcoming(data.planned, today, addDays(today, 30)).slice(0, 3)
   const tips = settings.tipsEnabled ? visibleTips(data.tips, settings.dismissedTips, today) : []
 

@@ -71,7 +71,8 @@ export const DEFAULT_CATEGORIES: { name: string; group: Category['group']; icon:
 
 export async function seedCategories(): Promise<void> {
   if ((await db.categories.count()) > 0) return
-  await db.categories.bulkAdd(DEFAULT_CATEGORIES.map((c) => stamp(c)))
+  const now = Date.now()
+  await db.categories.bulkAdd(DEFAULT_CATEGORIES.map((c, i) => ({ ...stamp(c), createdAt: now + i, updatedAt: now + i })))
 }
 
 export async function wipeAll(): Promise<void> {

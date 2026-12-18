@@ -1,10 +1,20 @@
 import { db, stamp } from './db'
 import { today } from './lib/dates'
-import type { Occurrence } from './lib/schedule'
+import { findPlannedMatch, type Occurrence } from './lib/schedule'
 import type { Planned, Txn } from './lib/types'
 
-export async function addTxn(t: Omit<Txn, 'id' | 'createdAt' | 'updatedAt'>): Promise<void> {
-  await db.txns.add(stamp(t))
+/** Add an entry. Returns the planned item it was matched to, if any. */
+export async function addTxn(t: Omit<Txn, 'id' | 'createdAt' | 'updatedAt'>): Promise<string | null> {
+  return db.transaction('rw', db.txns, db.planned, async () => {
+    const match = !t.plannedId && !t.adjustment ? findPlannedMatch(await db.planned.toArray(), t) : null
+    if (match) {
+      await db.planned.update(match.planned.id, { handled: [...match.planned.handled, match.date], updatedAt: Date.now() })
+      await db.txns.add(stamp({ ...t, plannedId: match.planned.id, plannedDate: match.date }))
+      return match.planned.name
+    }
+    await db.txns.add(stamp(t))
+    return null
+  })
 }
 
 export async function updateTxn(id: string, patch: Partial<Txn>): Promise<void> {
@@ -39,7 +49,8 @@ export async function deletePlanned(id: string): Promise<void> {
 /** Record a planned occurrence as a real transaction (amount can differ from the plan). */
 export async function markDone(o: Occurrence, amount: number, rate?: number): Promise<void> {
   const p = o.planned
-  const date = o.overdue ? today() : o.date
+  // Recorded on the day it is actually paid or received, early or late.
+  const date = today()
   await db.transaction('rw', db.txns, db.planned, async () => {
     await db.txns.add(stamp({
       date, type: p.type, amount, currency: p.currency, accountId: p.accountId, categoryId: p.categoryId,

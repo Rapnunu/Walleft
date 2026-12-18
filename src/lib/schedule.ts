@@ -1,4 +1,4 @@
-import { addDays, addMonths, daysInMonth, parts, type Day } from './dates'
+import { addDays, addMonths, daysInMonth, diffDays, parts, type Day } from './dates'
 import type { Planned } from './types'
 
 /** All occurrence dates of a planned item between `from` and `to`, inclusive. */
@@ -71,4 +71,27 @@ export function upcoming(items: Planned[], today: Day, to: Day, lookbackDays = 1
     }
   }
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+}
+
+/**
+ * When income or an expense is logged by hand, find the planned item it stands for:
+ * same type, account and category, with an unrecorded occurrence within 3 days.
+ * Linking it stops the plan from counting the same money twice.
+ */
+export function findPlannedMatch(
+  items: Planned[],
+  t: { type: string; accountId: string; categoryId?: string; date: Day },
+  windowDays = 3,
+): { planned: Planned; date: Day } | null {
+  if ((t.type !== 'income' && t.type !== 'expense') || !t.categoryId) return null
+  let best: { planned: Planned; date: Day; dist: number } | null = null
+  for (const p of items) {
+    if (p.deleted || p.type !== t.type || p.accountId !== t.accountId || p.categoryId !== t.categoryId) continue
+    for (const d of occurrences(p, addDays(t.date, -windowDays), addDays(t.date, windowDays))) {
+      if (p.handled.includes(d)) continue
+      const dist = Math.abs(diffDays(d, t.date))
+      if (!best || dist < best.dist) best = { planned: p, date: d, dist }
+    }
+  }
+  return best && { planned: best.planned, date: best.date }
 }

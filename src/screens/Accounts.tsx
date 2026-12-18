@@ -75,7 +75,7 @@ export function AccountForm({ open, onClose, account, data }: { open: boolean; o
       await db.accounts.update(account.id, { name: name.trim().slice(0, 40), type, updatedAt: Date.now() })
       const diff = target - (data.balances[account.id] ?? 0)
       if (diff !== 0) {
-        await addTxn({ date: today(), type: diff > 0 ? 'income' : 'expense', amount: Math.abs(diff), currency: account.currency, accountId: account.id, note: 'Balance adjustment' })
+        await addTxn({ date: today(), type: diff > 0 ? 'income' : 'expense', amount: Math.abs(diff), currency: account.currency, accountId: account.id, note: 'Balance adjustment', adjustment: true })
       }
     } else {
       await db.accounts.add(stamp({ name: name.trim().slice(0, 40), type, currency, openingBalance: target }) as Account)

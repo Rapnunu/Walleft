@@ -142,6 +142,9 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
           <Field label="Note (optional)">
             <input className={inputCls} maxLength={200} value={note} placeholder={type === 'expense' ? 'e.g. Jeep to school' : ''} onChange={(e) => setNote(e.target.value)} />
           </Field>
+          {account && (type === 'expense' || type === 'transfer') && toMinor(amount) > (data.balances[account.id] ?? 0) - (editing && editing.accountId === account.id ? -editing.amount : 0) && (
+            <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">This is more than {account.name} has right now. Check the account, or save anyway.</p>
+          )}
           {error && <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{error}</p>}
           <div className="flex gap-2">
             {editing && <Button kind="ghost" onClick={async () => { await deleteTxn(editing); onClose() }} className="text-rose-600">Delete</Button>}

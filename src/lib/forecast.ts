@@ -11,12 +11,16 @@ export function rateOf(rates: Rates, currency: string): number | undefined {
   return currency === 'PHP' ? 1 : rates[currency]
 }
 
-/** Balance of each account in its own currency (minor units). */
-export function accountBalances(accounts: Account[], txns: Txn[]): Record<string, number> {
+/**
+ * Balance of each account in its own currency (minor units). Income and expenses dated
+ * after `asOf` are left out; the forecast picks them up on their date instead.
+ */
+export function accountBalances(accounts: Account[], txns: Txn[], asOf?: Day): Record<string, number> {
   const bal: Record<string, number> = {}
   for (const a of accounts) if (!a.deleted) bal[a.id] = a.openingBalance
   for (const t of txns) {
     if (t.deleted) continue
+    if (asOf && t.type !== 'transfer' && t.date > asOf) continue
     if (t.type === 'income') bal[t.accountId] = (bal[t.accountId] ?? 0) + t.amount
     else if (t.type === 'expense') bal[t.accountId] = (bal[t.accountId] ?? 0) - t.amount
     else if (t.type === 'transfer') {
@@ -80,6 +84,17 @@ function occBase(o: Occurrence, rates: Rates): number {
   return o.planned.type === 'income' ? v : -v
 }
 
+/** Future-dated income and expenses, shaped like one-off planned items for the forecast. */
+export function futureAsPlanned(txns: Txn[], today: Day): Planned[] {
+  return txns
+    .filter((t) => !t.deleted && t.type !== 'transfer' && t.date > today)
+    .map((t) => ({
+      id: `txn:${t.id}`, createdAt: t.createdAt, updatedAt: t.updatedAt, name: t.note || 'Entry', type: t.type as 'income' | 'expense',
+      amount: t.amount, currency: t.currency, accountId: t.accountId, categoryId: t.categoryId, startDate: t.date,
+      repeat: 'none' as const, certainty: 'sure' as const, handled: [],
+    }))
+}
+
 export function forecast(now: number, planned: Planned[], rates: Rates, today: Day, horizon: number): Forecast {
   const end = addDays(today, horizon - 1)
   const occ = upcoming(planned, today, end)
@@ -120,7 +135,7 @@ export interface SafeToSpend {
 /** Unplanned spending today, in PHP. */
 export function spentOn(txns: Txn[], rates: Rates, day: Day): number {
   let s = 0
-  for (const t of txns) if (!t.deleted && t.type === 'expense' && t.date === day && !t.plannedId) s += txnBase(t, rates)
+  for (const t of txns) if (!t.deleted && t.type === 'expense' && t.date === day && !t.plannedId && !t.adjustment) s += txnBase(t, rates)
   return s
 }
 

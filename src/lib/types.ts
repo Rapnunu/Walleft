@@ -44,6 +44,8 @@ export interface Txn extends Row {
   /** PHP per 1 unit of `currency` when recorded. */
   fxRateToPhp?: number
   plannedId?: string
+  /** True for entries made by correcting an account balance; not counted as spending. */
+  adjustment?: boolean
   /** The planned occurrence date this transaction recorded. */
   plannedDate?: string
 }

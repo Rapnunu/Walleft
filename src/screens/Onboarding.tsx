@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { importJson } from '../lib/backup'
 import { db, saveSettings, seedCategories, stamp } from '../db'
 import { addDays, today } from '../lib/dates'
 import { toMinor } from '../lib/money'
@@ -19,15 +20,21 @@ export function Onboarding() {
   const [repeat, setRepeat] = useState<Repeat>('weekly')
   const [next, setNext] = useState(addDays(today(), 1))
   const [into, setInto] = useState(0)
+  const [error, setError] = useState('')
+  const file = useRef<HTMLInputElement>(null)
 
   async function finish(withIncome: boolean) {
     await seedCategories()
-    const rows = accounts.filter((a) => a.name.trim()).map((a) => stamp({ name: a.name.trim().slice(0, 40), type: a.type, currency: 'PHP', openingBalance: toMinor(a.balance || '0') }) as Account)
-    await db.accounts.bulkAdd(rows)
+    const now = Date.now()
+    // Keep each row's position so "Into" points at the right account even if some rows are blank.
+    const rows = accounts.map((a, i) => (a.name.trim()
+      ? { ...(stamp({ name: a.name.trim().slice(0, 40), type: a.type, currency: 'PHP', openingBalance: toMinor(a.balance || '0') }) as Account), createdAt: now + i, updatedAt: now + i }
+      : null))
+    await db.accounts.bulkAdd(rows.filter((r): r is Account => r !== null))
     if (withIncome && toMinor(amount) > 0 && rows[into]) {
       const cat = await db.categories.filter((c) => c.name === kind).first()
       await db.planned.add(stamp({
-        name: kind, type: 'income', amount: toMinor(amount), currency: 'PHP', accountId: rows[into].id, categoryId: cat?.id,
+        name: kind, type: 'income', amount: toMinor(amount), currency: 'PHP', accountId: rows[into]!.id, categoryId: cat?.id,
         startDate: next, repeat, certainty: kind === 'Client pay' ? 'likely' : 'sure', handled: [],
       }) as Planned)
     }
@@ -57,7 +64,16 @@ export function Onboarding() {
               <button key={n} className="rounded-full px-3 py-1.5 ring-1 ring-slate-200" onClick={() => setAccounts([...accounts, { name: n, type: t as AccountType, balance: '' }])}>+ {n}</button>
             ))}
           </div>
-          <Button className="w-full" onClick={() => setStep(1)} disabled={!accounts.some((a) => a.name.trim())}>Next</Button>
+          <Button className="w-full" onClick={() => { const first = accounts.findIndex((a) => a.name.trim()); if (!accounts[into]?.name.trim()) setInto(first); setStep(1) }} disabled={!accounts.some((a) => a.name.trim())}>Next</Button>
+          <button className="w-full text-sm font-semibold text-emerald-700" onClick={() => file.current?.click()}>Restore from a backup instead</button>
+          {error && <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{error}</p>}
+          <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={async (e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            if (f.size > 20_000_000) return setError('That file is too large to be a Wallet backup.')
+            try { await importJson(await f.text()); await saveSettings({ onboarded: true }) } catch (err) { setError((err as Error).message) }
+          }} />
         </Card>
       )}
 
