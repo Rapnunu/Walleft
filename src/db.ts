@@ -44,10 +44,16 @@ export async function getSettings(): Promise<Settings> {
   return { ...DEFAULT_SETTINGS, ...((row?.value as Partial<Settings>) ?? {}) }
 }
 
-export async function saveSettings(patch: Partial<Settings>): Promise<void> {
+/** Settings that follow the user to other devices. PIN, lock and privacy toggles stay per device. */
+export const SYNCED_SETTINGS = ['periodMode', 'bufferOverride', 'currencies', 'tipsEnabled', 'dismissedTips'] as const
+
+export async function saveSettings(patch: Partial<Settings>, opts: { fromSync?: number } = {}): Promise<void> {
   await db.transaction('rw', db.meta, async () => {
     const current = await getSettings()
     await db.meta.put({ key: 'settings', value: { ...current, ...patch } })
+    const touchesSynced = SYNCED_SETTINGS.some((k) => k in patch)
+    if (opts.fromSync) await db.meta.put({ key: 'settingsUpdatedAt', value: opts.fromSync })
+    else if (touchesSynced) await db.meta.put({ key: 'settingsUpdatedAt', value: Date.now() })
   })
 }
 
