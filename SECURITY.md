@@ -7,18 +7,18 @@ Please don't open a public issue for a security problem. Email the owner of this
 ## How Walleft protects money data
 
 - **Collects little.** Only account nicknames, balances, entries and notes the user types. Walleft never asks for or stores bank account numbers, card numbers, e-wallet logins, OTPs, PINs or MPINs, and never connects to real bank or e-wallet accounts.
-- **Stays on the device (version 1).** All data lives in the browser's IndexedDB on the user's device. Nothing is sent to a server. The only network calls are to public exchange-rate APIs (Frankfurter, ExchangeRate-API), which receive no user data.
+- **Stays on the device unless you sign in.** Without an account, all data lives in the browser's IndexedDB on the user's device and nothing is sent to a server. With an account, entries sync as described under Version 2. The only network calls are to public exchange-rate APIs (Frankfurter, ExchangeRate-API), which receive no user data.
 - **App lock.** An optional 4–8 digit PIN, stored only as a salted PBKDF2-SHA256 hash (310,000 iterations), with an increasing wait after 5 wrong tries and auto-lock after time in the background. The PIN keeps out someone holding an unlocked phone; it does not encrypt the data on disk.
 - **Hide balances** mode for public places; amounts never appear on the lock screen.
-- **Strict headers** (see `vercel.json`): a content security policy that only allows the app's own scripts and the two rate APIs, HSTS, no framing, no referrer, and a permissions policy that turns off camera, microphone and location.
+- **Strict headers** (see `vercel.json`): a content security policy that only allows the app's own scripts, the two rate APIs and Walleft's Neon services, HSTS, no framing, no referrer, and a permissions policy that turns off camera, microphone and location.
 - **Backups** are validated before import, and CSV exports neutralise spreadsheet formulas.
 
 ## Repository rules
 
-- No secrets in the code. `.env` files are ignored; version 2 secrets live only in Vercel's encrypted environment variables. Version 1 needs none.
-- Secret scanning with push protection, Dependabot alerts and updates, and CodeQL code scanning are turned on.
-- CI runs lint, type checks, tests, a build and `npm audit --audit-level=high` on every push and pull request.
-- `main` is protected: changes go in through pull requests with passing checks.
+- **Private repository.** The code is not public.
+- **No secrets in the code.** `.env` files are ignored. Database passwords and API keys live only in Vercel's encrypted environment variables (names in `.env.example`).
+- **Every push is checked:** lint, type checks, tests, a build, `npm audit --audit-level=high`, the database security checks, and a Gitleaks secret scan of the whole history.
+- **Dependabot** proposes dependency and GitHub Actions updates.
 
 ## Version 2 (sign-in and sync)
 
