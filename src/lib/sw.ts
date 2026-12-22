@@ -22,7 +22,7 @@ export function registerServiceWorker(): void {
       const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' })
       // Look for a new version whenever the app comes back to the screen.
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') reg.update().catch(() => {})
+        if (document.visibilityState === 'visible') reg?.update?.().catch(() => {})
       })
     } catch {
       // Offline support is optional; the app still works without it.
