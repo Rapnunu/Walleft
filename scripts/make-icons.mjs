@@ -15,10 +15,10 @@ const MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.35 -1.7 24 24" 
 
 // [file, size, rounded corners, mark scale]. Maskable and Apple icons are full-bleed squares (the OS rounds them).
 const ICONS = [
-  ['icon-192.png', 192, true, 0.72],
-  ['icon-512.png', 512, true, 0.72],
-  ['maskable-512.png', 512, false, 0.56],
-  ['apple-touch-icon.png', 180, false, 0.68],
+  ['walleft-192.png', 192, true, 0.72],
+  ['walleft-512.png', 512, true, 0.72],
+  ['walleft-maskable-512.png', 512, false, 0.56],
+  ['walleft-apple-180.png', 180, false, 0.68],
   ['fav-32.png', 32, true, 0.76],
   ['fav-48.png', 48, true, 0.76],
 ]

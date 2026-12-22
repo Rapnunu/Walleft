@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
-      includeAssets: ['icons/apple-touch-icon.png', 'icons/walleft.svg', 'favicon.ico'],
+      includeAssets: ['icons/walleft-apple-180.png', 'icons/walleft.svg', 'favicon.ico'],
       manifest: {
         name: 'Walleft',
         short_name: 'Walleft',
@@ -20,9 +20,9 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/',
         icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icons/walleft-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/walleft-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/walleft-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
