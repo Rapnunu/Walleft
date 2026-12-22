@@ -101,6 +101,7 @@ Configuration comes from Vercel environment variables; see [.env.example](.env.e
 - `npm audit`, failing on high or critical issues
 - Database security: 14 checks that users can't read, change or delete each other's data
 - Secret scan of the whole Git history
+- CodeQL code scanning
 
 Security details: [SECURITY.md](SECURITY.md).
 

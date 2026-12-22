@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Please don't open a public issue for a security problem. Email the owner of this repository instead, and allow time for a fix before sharing details.
+Please don't open a public issue for a security problem. Use **Report a vulnerability** on this repository's Security tab instead, and allow time for a fix before sharing details.
 
 ## How Walleft protects money data
 
@@ -15,9 +15,9 @@ Please don't open a public issue for a security problem. Email the owner of this
 
 ## Repository rules
 
-- **Private repository.** The code is not public.
+- **Public to read, not to reuse.** The code is visible but all rights are reserved (see `LICENSE`). Security never depends on hiding the code: data is protected by sign-in and row-level security, and keys live only in Vercel.
 - **No secrets in the code.** `.env` files are ignored. Database passwords and API keys live only in Vercel's encrypted environment variables (names in `.env.example`).
-- **Every push is checked:** lint, type checks, tests, a build, `npm audit --audit-level=high`, the database security checks, and a Gitleaks secret scan of the whole history.
+- **Every push is checked:** lint, type checks, tests, a build, `npm audit --audit-level=high`, the database security checks, a Gitleaks secret scan of the whole history, and CodeQL code scanning.
 - **Dependabot** proposes dependency and GitHub Actions updates.
 
 ## Version 2 (sign-in and sync)
