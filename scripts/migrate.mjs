@@ -18,6 +18,15 @@ try {
   await client.connect()
   await client.query('create table if not exists public._walleft_migrations (name text primary key, applied_at timestamptz not null default now())')
   await client.query('revoke all on public._walleft_migrations from public')
+  // The Neon Data API creates the "authenticated" role when it is switched on.
+  // Until then, skip instead of failing the build, so the app still deploys.
+  const role = await client.query("select 1 from pg_roles where rolname = 'authenticated'")
+  if (role.rowCount === 0) {
+    console.warn('migrate: the Neon Data API is not enabled yet (no "authenticated" role); skipping database setup')
+    process.exitCode = 0
+    await client.end()
+    process.exit(0)
+  }
   const done = new Set((await client.query('select name from public._walleft_migrations')).rows.map((r) => r.name))
   for (const f of files) {
     if (done.has(f)) continue
