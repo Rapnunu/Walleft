@@ -12,6 +12,7 @@ import { Button, Card, CardHeader, Field, inputCls, Notice, PageHeader, Segmente
 import { CatIcon } from '../components/icons'
 import { AccountCard, useAccount } from '../components/AccountSheets'
 import { eraseDevice } from '../cloud/account'
+import { exitDemo, isDemo, startDemo } from '../lib/demo'
 
 function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -120,6 +121,13 @@ export function Settings({ data }: { data: Data }) {
             if (!confirm('Restoring replaces everything in Walleft with the backup. Continue?')) return
             try { await importJson(await f.text()); setMsg('Backup restored.') } catch (err) { setMsg((err as Error).message) }
           }} />
+        </Card>
+
+        <Card>
+          <CardHeader title="Sample data" subtitle={isDemo() ? 'You’re looking at made-up entries. Your real entries are safe and come back when you exit.' : 'Look around Walleft with made-up entries. Your real entries stay untouched and nothing is synced.'} />
+          {isDemo()
+            ? <Button size="sm" onClick={() => exitDemo()}>Exit sample data</Button>
+            : <Button size="sm" kind="outline" onClick={() => startDemo()}>Explore with sample data</Button>}
         </Card>
 
         <Card className="border-red-200/70">

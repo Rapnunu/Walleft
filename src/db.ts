@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Account, Category, FxRate, Planned, Settings, Txn } from './lib/types'
 import { DEFAULT_SETTINGS } from './lib/types'
+import { DEMO_DB, buildDemo, isDemo } from './lib/demo'
 
 interface Meta {
   key: string
@@ -16,7 +17,8 @@ export class WalletDB extends Dexie {
   meta!: EntityTable<Meta, 'key'>
 
   constructor() {
-    super('wallet')
+    // Sample data lives in its own database so real entries are never touched.
+    super(isDemo() ? DEMO_DB : 'wallet')
     this.version(1).stores({
       accounts: 'id, updatedAt',
       categories: 'id, updatedAt',
@@ -84,4 +86,19 @@ export async function seedCategories(): Promise<void> {
 export async function wipeAll(): Promise<void> {
   await db.delete()
   await db.open()
+}
+
+/** Fills the sample-data database the first time it opens. */
+export async function seedDemo(): Promise<void> {
+  if (!isDemo() || (await db.accounts.count()) > 0) return
+  const d = buildDemo(undefined, DEFAULT_CATEGORIES)
+  await db.transaction('rw', [db.accounts, db.categories, db.txns, db.planned, db.meta, db.fx], async () => {
+    await db.categories.clear()
+    await db.categories.bulkAdd(d.categories)
+    await db.accounts.bulkAdd(d.accounts)
+    await db.txns.bulkAdd(d.txns)
+    await db.planned.bulkAdd(d.planned)
+    await db.fx.put({ currency: 'USD', rate: 58.2, date: d.txns[0]?.date ?? '', source: 'er-api' })
+    await db.meta.put({ key: 'settings', value: { ...DEFAULT_SETTINGS, onboarded: true, currencies: ['USD'] } })
+  })
 }

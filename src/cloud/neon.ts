@@ -3,12 +3,13 @@
  * Loaded only when someone uses an account, so offline-only use stays light.
  */
 import type { Remote, RemoteRow } from './sync'
+import { isDemo } from '../lib/demo'
 
 const AUTH_URL = import.meta.env.VITE_NEON_AUTH_URL as string
 const DATA_API_URL = import.meta.env.VITE_NEON_DATA_API_URL as string
 
 /** Accounts can be used on this build (the account service is configured). */
-export const cloudConfigured = !!(AUTH_URL && DATA_API_URL)
+export const cloudConfigured = !!(AUTH_URL && DATA_API_URL) && !isDemo()
 
 type Client = Awaited<ReturnType<typeof load>>
 async function load() {

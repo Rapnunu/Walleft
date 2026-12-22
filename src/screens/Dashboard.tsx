@@ -24,7 +24,7 @@ export function Dashboard({ data }: { data: Data }) {
   const hide = data.settings.hideBalances
   const m = (v: number) => formatMoney(v, 'PHP', { hide })
   const p = period(kind, data.today)
-  const s = useMemo(() => summarize(data.txns, data.categories, data.rates, p, data.today), [data.txns, data.categories, data.rates, p.from, p.to, data.today]) // eslint-disable-line react-hooks/exhaustive-deps
+  const s = useMemo(() => summarize(data.txns, data.categories, data.rates, p, data.today, new Set(data.accounts.filter((a) => a.type === 'savings').map((a) => a.id))), [data.txns, data.categories, data.rates, data.accounts, p.from, p.to, data.today]) // eslint-disable-line react-hooks/exhaustive-deps
   const prev = previous(p)
   const prevSpent = useMemo(() => data.txns.filter((t) => isSpend(t) && t.date >= prev.from && t.date <= prev.to).reduce((a, t) => a + txnBase(t, data.rates), 0), [data.txns, data.rates, prev.from, prev.to])
   const change = prevSpent > 0 ? Math.round(((s.spent - prevSpent) / prevSpent) * 100) : null
@@ -56,8 +56,8 @@ export function Dashboard({ data }: { data: Data }) {
         </Card>
 
         <Card>
-          <CardHeader title="Needs, wants and savings" subtitle="Where your spending went" />
-          {s.spent === 0 ? <Empty>No spending yet.</Empty> : <GroupBar byGroup={s.byGroup} total={s.spent} hide={hide} />}
+          <CardHeader title="Needs, wants and savings" subtitle="Where your money went, including what you moved to savings" />
+          {s.spent + s.saved === 0 ? <Empty>No spending yet.</Empty> : <GroupBar byGroup={s.byGroup} total={s.spent + s.saved} hide={hide} />}
         </Card>
 
         <Card>

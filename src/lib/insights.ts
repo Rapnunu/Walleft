@@ -65,13 +65,15 @@ export interface Summary {
   net: number
   dailyAverage: number
   byGroup: Record<Exclude<CategoryGroup, 'income'>, number>
+  /** Moved from everyday accounts into savings accounts (not counted as spent). */
+  saved: number
   byCategory: { category: Category | null; amount: number }[]
   buckets: { from: Day; to: Day; amount: number }[]
   bucketSize: 'day' | 'week'
   top: Txn[]
 }
 
-export function summarize(txns: Txn[], categories: Category[], rates: Rates, p: Period, today: Day): Summary {
+export function summarize(txns: Txn[], categories: Category[], rates: Rates, p: Period, today: Day, savingsAccounts: ReadonlySet<string> = new Set()): Summary {
   const inRange = txns.filter((t) => !t.deleted && t.date >= p.from && t.date <= p.to && t.date <= today)
   const spends = inRange.filter(isSpend)
   const catById = new Map(categories.map((c) => [c.id, c]))
@@ -87,6 +89,12 @@ export function summarize(txns: Txn[], categories: Category[], rates: Rates, p: 
     const key = c?.id ?? ''
     byCat.set(key, (byCat.get(key) ?? 0) + v)
   }
+  // Transfers into a savings account count as saving, so Savings isn't stuck at zero.
+  let saved = 0
+  for (const t of inRange) {
+    if (t.type === 'transfer' && t.toAccountId && savingsAccounts.has(t.toAccountId) && !savingsAccounts.has(t.accountId)) saved += txnBase(t, rates)
+  }
+  byGroup.savings += saved
   const received = inRange.filter((t) => t.type === 'income' && !t.adjustment).reduce((s, t) => s + txnBase(t, rates), 0)
   const byCategory = [...byCat].map(([id, amount]) => ({ category: catById.get(id) ?? null, amount })).sort((a, b) => b.amount - a.amount)
 
@@ -103,7 +111,7 @@ export function summarize(txns: Txn[], categories: Category[], rates: Rates, p: 
     if (buckets[i]) buckets[i].amount += txnBase(t, rates)
   }
   const top = [...spends].sort((a, b) => txnBase(b, rates) - txnBase(a, rates)).slice(0, 5)
-  return { spent, received, net: received - spent, dailyAverage: Math.round(spent / p.elapsed / 100) * 100, byGroup, byCategory, buckets, bucketSize, top }
+  return { spent, received, net: received - spent, dailyAverage: Math.round(spent / p.elapsed / 100) * 100, byGroup, saved, byCategory, buckets, bucketSize, top }
 }
 
 export interface BudgetStatus {

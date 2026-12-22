@@ -62,7 +62,8 @@ export function autoBuffer(txns: Txn[], categories: Category[], rates: Rates, to
       spent += txnBase(t, rates)
     }
   }
-  return Math.round((spent / 30) * 7)
+  // Whole pesos: a buffer of ₱1,791 reads better than ₱1,791.77.
+  return Math.round((spent / 30) * 7 / 100) * 100
 }
 
 export interface ForecastDay {
@@ -200,4 +201,14 @@ export function safeToSpend(args: {
   const tomorrowLimit = days > 1 ? Math.max(0, Math.floor((spendable - spentToday) / (days - 1) / 100) * 100) : null
 
   return { dailyLimit, leftToday, spentToday, days, periodEnd, nextIncome, buffer, lowest, shortfall, tomorrowLimit }
+}
+
+/**
+ * The money Safe to spend works from. Savings accounts are set aside, so their
+ * balance and their planned items don't count (unless savings is all there is).
+ */
+export function spendingMoney(accounts: Account[], balances: Record<string, number>, rates: Rates, planned: Planned[]): { now: number; planned: Planned[] } {
+  const spend = accounts.some((a) => a.type !== 'savings') ? accounts.filter((a) => a.type !== 'savings') : accounts
+  const ids = new Set(spend.map((a) => a.id))
+  return { now: totalInBase(spend, balances, rates), planned: planned.filter((p) => ids.has(p.accountId)) }
 }

@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import { db } from './db'
 import { today as todayFn } from './lib/dates'
-import { accountBalances, autoBuffer, futureAsPlanned, safeToSpend, totalInBase, type Rates } from './lib/forecast'
+import { accountBalances, autoBuffer, futureAsPlanned, safeToSpend, spendingMoney, totalInBase, type Rates } from './lib/forecast'
 import { DEFAULT_CATEGORIES } from './db'
 import { buildTips } from './lib/tips'
 import { DEFAULT_SETTINGS, type Settings } from './lib/types'
@@ -37,7 +37,8 @@ export function useData() {
     const balances = accountBalances(accounts, txns, today)
     const total = totalInBase(accounts, balances, rates)
     const buffer = s.bufferOverride ?? autoBuffer(txns, categories, rates, today)
-    const safe = safeToSpend({ now: total, txns, planned: plannedAndFuture, rates, today, buffer, periodMode: s.periodMode })
+    const spend = spendingMoney(accounts, balances, rates, plannedAndFuture)
+    const safe = safeToSpend({ now: spend.now, txns, planned: spend.planned, rates, today, buffer, periodMode: s.periodMode })
     const tips = buildTips({ today, safe, accounts, balances, txns, planned, categories, rates })
     const missingRates = [...new Set(accounts.filter((a) => a.currency !== 'PHP' && !rates[a.currency]).map((a) => a.currency))]
     return { accounts, categories, txns, planned, plannedAndFuture, fx, rates, settings: s, balances, total, buffer, safe, tips, today, missingRates, ready: settings !== undefined }

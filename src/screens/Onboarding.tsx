@@ -6,6 +6,7 @@ import { toMinor } from '../lib/money'
 import type { Account, AccountType, Planned, Repeat } from '../lib/types'
 import { ArrowLeft, ArrowRight, CalendarDays, Gauge, Plus, ShieldCheck, Upload } from 'lucide-react'
 import { cloudConfigured } from '../cloud/neon'
+import { startDemo } from '../lib/demo'
 import { Button, Card, Field, Notice, Segmented, inputCls } from '../components/ui'
 import { Logo } from '../components/icons'
 import { REPEAT_LABELS } from '../components/PlanForm'
@@ -91,6 +92,7 @@ export function Onboarding({ onSignIn }: { onSignIn?: () => void }) {
               </div>
               <Button className="w-full" onClick={step0Next} disabled={!accounts.some((a) => a.name.trim())}>Next <ArrowRight className="h-4 w-4" /></Button>
               <Button kind="ghost" className="w-full" onClick={() => file.current?.click()}><Upload className="h-4 w-4" />Restore from a backup instead</Button>
+              <Button kind="ghost" className="w-full" onClick={() => startDemo()}>Look around with sample data first</Button>
               {onSignIn && cloudConfigured && <Button kind="ghost" className="w-full" onClick={onSignIn}>I already have an account. Sign in</Button>}
               {error && <Notice tone="error">{error}</Notice>}
               <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={async (e) => {

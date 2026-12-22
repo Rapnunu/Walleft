@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChartColumn, House, CalendarDays, Wallet as WalletIcon, ReceiptText, Settings as SettingsIcon, Lock, Plus } from 'lucide-react'
 import { useData } from './useData'
 import { seedCategories } from './db'
+import { exitDemo, isDemo } from './lib/demo'
 import { refreshRates } from './lib/fx'
 import type { Occurrence } from './lib/schedule'
 import type { Tip } from './lib/tips'
@@ -45,7 +46,7 @@ export default function App() {
   const lock = data.settings.lock
 
   const [authLink, setAuthLink] = useState<null | 'reset' | 'sign-in'>(null)
-  useEffect(() => { seedCategories() }, [])
+  useEffect(() => { if (!isDemo()) seedCategories() }, [])
   useEffect(() => {
     initAccount()
     // Links from account emails (confirm email, reset password).
@@ -124,6 +125,13 @@ export default function App() {
           )}
         </div>
       </aside>
+
+      {isDemo() && (
+        <div className="flex items-center justify-center gap-3 bg-amber-100 px-4 py-2 text-[13px] text-amber-950">
+          <span><b>Sample data.</b> Nothing here is real or saved to an account.</span>
+          <button onClick={() => exitDemo()} className="shrink-0 rounded-lg bg-amber-950 px-2.5 py-1 text-xs font-medium text-amber-50 hover:bg-amber-900">Exit sample</button>
+        </div>
+      )}
 
       {/* Mobile top bar */}
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-zinc-200/70 bg-zinc-50/85 px-4 backdrop-blur-md md:hidden">
