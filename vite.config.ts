@@ -9,8 +9,9 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'script-defer',
-      includeAssets: ['icons/walleft-apple-180.png', 'icons/walleft.svg', 'favicon.ico'],
+      // Registered in src/lib/sw.ts so updates apply right away.
+      injectRegister: false,
+      includeAssets: ['favicon.ico'],
       manifest: {
         name: 'Walleft',
         short_name: 'Walleft',
@@ -28,6 +29,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
         navigateFallback: '/index.html',
+        skipWaiting: true,
+        clientsClaim: true,
         // Exchange rates are fetched live and cached in IndexedDB, never by the service worker.
         runtimeCaching: [],
       },
