@@ -1,9 +1,11 @@
 import { useEffect, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { formatMoney } from '../lib/money'
+import { useCountUp } from './motion'
 
-export function Money({ value, currency = 'PHP', hide, sign, className = '' }: { value: number; currency?: string; hide?: boolean; sign?: boolean; className?: string }) {
-  return <span className={`num ${className}`}>{formatMoney(value, currency, { hide, sign })}</span>
+export function Money({ value, currency = 'PHP', hide, sign, className = '', animate }: { value: number; currency?: string; hide?: boolean; sign?: boolean; className?: string; animate?: boolean }) {
+  const shown = useCountUp(value, animate && !hide ? 650 : 0)
+  return <span className={`num ${className}`}>{formatMoney(animate && !hide ? shown : value, currency, { hide, sign })}</span>
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {

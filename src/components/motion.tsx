@@ -12,7 +12,7 @@ export function useCountUp(target: number, duration = 650): number {
   useEffect(() => {
     const start = first.current ? 0 : from.current
     first.current = false
-    if (reduced() || start === target) { from.current = target; setValue(target); return }
+    if (duration <= 0 || reduced() || start === target) { from.current = target; setValue(target); return }
     let raf = 0
     const t0 = performance.now()
     const tick = (now: number) => {

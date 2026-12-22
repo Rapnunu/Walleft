@@ -67,8 +67,8 @@ export function Home({ data, onTip, onPlan, onOccurrence }: { data: Data; onTip:
               <div className={`anim-grow-x h-full rounded-full transition-[width] duration-500 ${over ? 'bg-amber-300' : 'bg-white'}`} style={{ width: `${used * 100}%` }} />
             </div>
             <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-white/10 pt-5">
-              <div><dt className="text-xs text-zinc-500">Total balance</dt><dd className="num mt-1 text-[15px] font-semibold md:text-base">{m(data.total)}</dd></div>
-              <div><dt className="text-xs text-zinc-500">Buffer</dt><dd className="num mt-1 text-[15px] font-semibold md:text-base">{m(safe.buffer)}</dd></div>
+              <div><dt className="text-xs text-zinc-500">Total balance</dt><dd className="mt-1 text-[15px] font-semibold md:text-base"><Money value={data.total} hide={hide} animate /></dd></div>
+              <div><dt className="text-xs text-zinc-500">Buffer</dt><dd className="mt-1 text-[15px] font-semibold md:text-base"><Money value={safe.buffer} hide={hide} animate /></dd></div>
               <div>
                 <dt className="text-xs text-zinc-500">{settings.periodMode === 'weekly' || !safe.nextIncome ? 'Period ends' : 'Next income'}</dt>
                 <dd className="mt-1 text-[15px] font-semibold md:text-base">

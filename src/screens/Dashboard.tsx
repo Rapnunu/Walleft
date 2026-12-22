@@ -38,15 +38,15 @@ export function Dashboard({ data }: { data: Data }) {
       <Segmented className="mb-4 md:hidden" value={kind} onChange={setKind} options={OPTIONS} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
-        <Tile title="Spent" value={m(s.spent)} note={change === null ? 'Nothing to compare yet' : (
+        <Tile title="Spent" value={<Money value={s.spent} hide={hide} animate />} note={change === null ? 'Nothing to compare yet' : (
           <span className={`inline-flex items-center gap-0.5 ${change > 0 ? 'text-red-600' : change < 0 ? 'text-emerald-600' : ''}`}>
             {change > 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : change < 0 ? <ArrowDownRight className="h-3.5 w-3.5" /> : null}
             {Math.abs(change)}% <span className="text-zinc-500">vs {prevLabel}</span>
           </span>
         )} />
-        <Tile title="Received" value={m(s.received)} />
-        <Tile title="Net" value={hide ? m(s.net) : formatMoney(s.net, 'PHP', { sign: true })} note="Received minus spent" />
-        <Tile title="Daily average" value={m(s.dailyAverage)} note={`Over ${p.elapsed} day${p.elapsed === 1 ? '' : 's'}`} />
+        <Tile title="Received" value={<Money value={s.received} hide={hide} animate />} />
+        <Tile title="Net" value={<Money value={s.net} hide={hide} sign animate />} note="Received minus spent" />
+        <Tile title="Daily average" value={<Money value={s.dailyAverage} hide={hide} animate />} note={`Over ${p.elapsed} day${p.elapsed === 1 ? '' : 's'}`} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:mt-5 lg:grid-cols-2 lg:gap-5">
@@ -118,7 +118,7 @@ const OPTIONS: { value: PeriodKind; label: string }[] = [
   { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'lastMonth', label: 'Last month' }, { value: '90d', label: '90 days' },
 ]
 
-function Tile({ title, value, note }: { title: string; value: string; note?: React.ReactNode }) {
+function Tile({ title, value, note }: { title: string; value: React.ReactNode; note?: React.ReactNode }) {
   return (
     <section className="rounded-2xl border border-zinc-200/80 bg-white p-4 md:p-5">
       <p className="text-[13px] text-zinc-500">{title}</p>
@@ -198,7 +198,7 @@ function BudgetRow({ b, hide }: { b: BudgetStatus; hide: boolean }) {
       <div className="flex items-center gap-3">
         <CatIcon category={b.category} size="sm" />
         <span className="flex-1 truncate text-sm font-medium">{b.category.name}</span>
-        <span className="num text-sm"><span className="font-semibold">{m(b.spent)}</span> <span className="text-zinc-400">/ {m(b.budget)}</span></span>
+        <span className="num text-sm"><Money value={b.spent} hide={hide} animate className="font-semibold" /> <span className="text-zinc-400">/ {m(b.budget)}</span></span>
       </div>
       <div className="mt-2 h-1.5 rounded-full bg-zinc-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${b.category.name} budget`}>
         <div className="anim-grow-x h-1.5 rounded-full" style={{ width: `${Math.min(100, Math.max(2, pct))}%`, background: color }} />

@@ -25,7 +25,7 @@ export function Accounts({ data, onOpen }: { data: Data; onOpen: (accountId: str
         action={<Button onClick={() => setEditing('new')}><Plus className="h-4 w-4" strokeWidth={2.5} /><span className="hidden sm:inline">Add account</span><span className="sm:hidden">Add</span></Button>} />
       <section className="mb-4 rounded-3xl bg-zinc-950 p-6 text-white md:mb-5 md:p-7">
         <p className="text-[13px] text-zinc-400">Total balance in pesos</p>
-        <Money value={data.total} hide={hide} className="mt-2 block text-4xl font-semibold tracking-tight md:text-5xl" />
+        <Money value={data.total} hide={hide} animate className="mt-2 block text-4xl font-semibold tracking-tight md:text-5xl" />
         <p className="mt-2 text-sm text-zinc-400">Across {active.length} account{active.length === 1 ? '' : 's'}</p>
       </section>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
@@ -40,7 +40,7 @@ export function Accounts({ data, onOpen }: { data: Data; onOpen: (accountId: str
                   <span className="block text-xs text-zinc-500">{typeLabel(a.type)}{a.currency !== BASE ? ` · ${a.currency}` : ''}</span>
                 </span>
                 <span className="text-right">
-                  <Money value={bal} currency={a.currency} hide={hide} className={`block text-base font-semibold ${bal < 0 ? 'text-red-600' : ''}`} />
+                  <Money value={bal} currency={a.currency} hide={hide} animate className={`block text-base font-semibold ${bal < 0 ? 'text-red-600' : ''}`} />
                   {a.currency !== BASE && <span className="block text-xs text-zinc-500">≈ <Money value={toBase(bal, a.currency, rateOf(data.rates, a.currency))} hide={hide} /></span>}
                 </span>
               </button>

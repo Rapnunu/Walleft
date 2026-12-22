@@ -11,6 +11,7 @@ import { PlanForm, type PlanPreset } from './components/PlanForm'
 import { OccurrenceSheet } from './components/OccurrenceSheet'
 import { Logo } from './components/icons'
 import { Toaster } from './components/motion'
+import { AppSkeleton } from './components/Skeleton'
 import { Home } from './screens/Home'
 import { Plan } from './screens/Plan'
 import { Accounts } from './screens/Accounts'
@@ -65,7 +66,7 @@ export default function App() {
     return () => window.removeEventListener('online', run)
   }, [currencies])
 
-  if (!data.ready) return <div className="flex h-full items-center justify-center text-sm text-zinc-400">Loading…</div>
+  if (!data.ready) return <AppSkeleton />
   if (lock && locked) return <LockScreen lock={lock} onUnlock={() => setLocked(false)} />
   if (!data.settings.onboarded) return <Onboarding />
 
