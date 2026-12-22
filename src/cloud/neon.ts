@@ -60,7 +60,8 @@ export async function signUp(email: string, password: string): Promise<void> {
 
 export async function signIn(email: string, password: string): Promise<void> {
   const c = await client()
-  unwrap(await c.auth.signIn.email({ email, password, callbackURL: callbackURL() }) as Result<unknown>)
+  // No callbackURL here: with one, the sign-in reloads the page and interrupts linking this device.
+  unwrap(await c.auth.signIn.email({ email, password }) as Result<unknown>)
 }
 
 export async function sendVerification(email: string): Promise<void> {
@@ -84,7 +85,7 @@ export async function signOut(everywhere = false): Promise<void> {
   await c.auth.signOut().catch(() => {})
 }
 
-/** Erases every row of this user's data, then the account itself. */
+/** Erases every row of this user's data, then the login itself. */
 export async function deleteAccount(password: string): Promise<'deleted' | 'data-only'> {
   const c = await client()
   const user = await currentUser()
@@ -92,9 +93,17 @@ export async function deleteAccount(password: string): Promise<'deleted' | 'data
   // Confirm it is really them before anything is erased.
   unwrap(await c.auth.signIn.email({ email: user.email, password }) as Result<unknown>)
   await remote(user.id).deleteAll()
-  const r = (await c.auth.deleteUser({ password }).catch((e: unknown) => ({ error: e }))) as Result<unknown>
+  // Neon Auth only lets the server delete a login, so ask Walleft's server with this person's token.
+  const s = (await c.auth.getSession()) as Result<{ session?: { token?: string } }>
+  const token = s?.data?.session?.token
+  let deleted = false
+  if (token) {
+    const r = await fetch('/api/delete-account', { method: 'POST', headers: { authorization: `Bearer ${token}` } }).catch(() => null)
+    deleted = !!r?.ok
+  }
+  await c.auth.revokeSessions().catch(() => {})
   await c.auth.signOut().catch(() => {})
-  return r?.error ? 'data-only' : 'deleted'
+  return deleted ? 'deleted' : 'data-only'
 }
 
 const CHUNK = 200

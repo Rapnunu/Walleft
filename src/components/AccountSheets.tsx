@@ -181,7 +181,7 @@ function DeleteAccountSheet({ open, onClose }: { open: boolean; onClose: () => v
         try {
           const r = await deleteAccount(password)
           close()
-          toast(r === 'deleted' ? 'Account deleted. Your entries stay on this device only.' : 'Your synced data was erased. Finish deleting the login from the link in your email.')
+          toast(r === 'deleted' ? 'Account deleted. Your entries stay on this device only.' : 'Your synced entries were erased and you’re signed out everywhere.')
         } catch (err) { setError(friendlyError(err)) } finally { setBusy(false) }
       }}>
         <p className="text-[14px] leading-relaxed text-zinc-600">This erases your account and every entry saved in it from our servers. It can’t be undone. Entries on this device stay here, offline only.</p>
