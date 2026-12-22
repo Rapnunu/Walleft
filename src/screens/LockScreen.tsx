@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, Delete, Lock } from 'lucide-react'
 import { verifyPin } from '../lib/lock'
+import { LogoMark } from '../components/icons'
 import type { Settings } from '../lib/types'
 
 const ATTEMPTS = 'wallet:pinAttempts'
@@ -56,9 +57,9 @@ export function LockScreen({ lock, onUnlock }: { lock: NonNullable<Settings['loc
   return (
     <div className="flex min-h-full flex-col items-center justify-center bg-zinc-950 p-6 text-white">
       <div className="flex w-full max-w-xs flex-col items-center gap-7">
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10"><Lock className="h-5 w-5" strokeWidth={1.75} /></span>
+        <span className="relative"><LogoMark className="h-14 w-14 rounded-2xl ring-1 ring-white/10" /><span className="absolute -bottom-1.5 -right-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-zinc-950 ring-1 ring-white/15"><Lock className="h-3 w-3" strokeWidth={2.25} /></span></span>
         <div className="text-center">
-          <h1 className="text-xl font-semibold tracking-tight">Wallet is locked</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Walleft is locked</h1>
           <p className="mt-1 text-sm text-zinc-400">Enter your PIN, or type it on your keyboard.</p>
         </div>
         <div className="flex h-4 gap-3" aria-live="polite" aria-label={`${pin.length} digits entered`}>

@@ -10,10 +10,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
-      includeAssets: ['icons/apple-touch-icon.png'],
+      includeAssets: ['icons/apple-touch-icon.png', 'icons/logo.svg'],
       manifest: {
-        name: 'Wallet',
-        short_name: 'Wallet',
+        name: 'Walleft',
+        short_name: 'Walleft',
         description: 'Know what you can safely spend today and what next week looks like.',
         theme_color: '#09090b',
         background_color: '#fafafa',

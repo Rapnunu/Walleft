@@ -4,9 +4,9 @@
 
 Please don't open a public issue for a security problem. Email the owner of this repository instead, and allow time for a fix before sharing details.
 
-## How Wallet protects money data
+## How Walleft protects money data
 
-- **Collects little.** Only account nicknames, balances, entries and notes the user types. Wallet never asks for or stores bank account numbers, card numbers, e-wallet logins, OTPs, PINs or MPINs, and never connects to real bank or e-wallet accounts.
+- **Collects little.** Only account nicknames, balances, entries and notes the user types. Walleft never asks for or stores bank account numbers, card numbers, e-wallet logins, OTPs, PINs or MPINs, and never connects to real bank or e-wallet accounts.
 - **Stays on the device (version 1).** All data lives in the browser's IndexedDB on the user's device. Nothing is sent to a server. The only network calls are to public exchange-rate APIs (Frankfurter, ExchangeRate-API), which receive no user data.
 - **App lock.** An optional 4–8 digit PIN, stored only as a salted PBKDF2-SHA256 hash (310,000 iterations), with an increasing wait after 5 wrong tries and auto-lock after time in the background. The PIN keeps out someone holding an unlocked phone; it does not encrypt the data on disk.
 - **Hide balances** mode for public places; amounts never appear on the lock screen.

@@ -1,8 +1,8 @@
-# Wallet
+# Walleft
 
 Know what you can safely spend today, and what next week looks like.
 
-Wallet is an installable web app (PWA) for phone and computer. It keeps your cash, e-wallet and bank balances in one place, plans your allowance, salary or client pay and your bills, and shows one number: **safe to spend today**.
+Walleft is an installable web app (PWA) for phone and computer. It keeps your cash, e-wallet and bank balances in one place, plans your allowance, salary or client pay and your bills, and shows one number: **safe to spend today**.
 
 ## Version 1 features
 

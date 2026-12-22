@@ -95,7 +95,7 @@ export function Onboarding() {
                 const f = e.target.files?.[0]
                 e.target.value = ''
                 if (!f) return
-                if (f.size > 20_000_000) return setError('That file is too large to be a Wallet backup.')
+                if (f.size > 20_000_000) return setError('That file is too large to be a Walleft backup.')
                 try { await importJson(await f.text()); await saveSettings({ onboarded: true }) } catch (err) { setError((err as Error).message) }
               }} />
             </Card>
@@ -107,7 +107,7 @@ export function Onboarding() {
                 <button className="-ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100" onClick={() => setStep(0)} aria-label="Back"><ArrowLeft className="h-4 w-4" /></button>
                 <div>
                   <h2 className="text-lg font-semibold tracking-tight">How do you get money?</h2>
-                  <p className="mt-1 text-[13px] text-zinc-500">Wallet uses this to forecast your balance.</p>
+                  <p className="mt-1 text-[13px] text-zinc-500">Walleft uses this to forecast your balance.</p>
                 </div>
               </div>
               <Segmented value={kind} className="w-full" onChange={(k) => { setKind(k); setRepeat(k === 'Allowance' ? 'weekly' : k === 'Salary' ? 'semimonthly' : 'monthly') }}
@@ -128,12 +128,12 @@ export function Onboarding() {
               </div>
               {kind === 'Client pay' && <Notice>Paid in dollars? Add a USD account later in Accounts and plan it there.</Notice>}
               <div className="space-y-2">
-                <Button className="w-full" onClick={() => finish(true)} disabled={toMinor(amount) <= 0}>Start using Wallet</Button>
+                <Button className="w-full" onClick={() => finish(true)} disabled={toMinor(amount) <= 0}>Start using Walleft</Button>
                 <Button kind="ghost" className="w-full" onClick={() => finish(false)}>Skip for now</Button>
               </div>
             </Card>
           )}
-          <p className="mt-4 text-center text-xs text-zinc-400 md:text-left">Your data stays on this device. Wallet never asks for OTPs or bank logins.</p>
+          <p className="mt-4 text-center text-xs text-zinc-400 md:text-left">Your data stays on this device. Walleft never asks for OTPs or bank logins.</p>
         </div>
       </div>
     </div>

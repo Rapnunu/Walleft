@@ -40,16 +40,23 @@ export function AccountIcon({ type }: { type: AccountType }) {
   )
 }
 
+export function LogoMark({ className = 'h-8 w-8' }: { className?: string }) {
+  return (
+    <span className={`inline-flex shrink-0 items-center justify-center rounded-[10px] bg-zinc-900 ${className}`}>
+      <svg viewBox="0.35 -1.7 24 24" className="h-[72%] w-[72%]" fill="none" aria-hidden="true">
+        <path d="M3.6 7.6 7.4 16.4 11 10.6 14.6 16.4 16.5 12.6" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M16.5 12.6 19 7.6" stroke="#22c55e" strokeWidth="3" strokeLinecap="round" />
+        <path d="M15.9 6.9 20.9 4.2 21.1 9.9Z" fill="#22c55e" stroke="#22c55e" strokeWidth="0.8" strokeLinejoin="round" />
+      </svg>
+    </span>
+  )
+}
+
 export function Logo({ className = '' }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-zinc-900 text-white">
-        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M4 7.5h13.5a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17V7.5Zm0 0 9.5-3.3a1.5 1.5 0 0 1 2 1.4v1.9" />
-          <circle cx="16" cy="13.5" r="1.2" fill="currentColor" stroke="none" />
-        </svg>
-      </span>
-      <span className="text-[17px] font-semibold tracking-tight">Wallet</span>
+      <LogoMark />
+      <span className="text-[17px] font-semibold tracking-tight">Walleft</span>
     </span>
   )
 }

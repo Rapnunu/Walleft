@@ -63,7 +63,7 @@ export function Dashboard({ data }: { data: Data }) {
         <Card>
           <CardHeader title="Monthly budgets" subtitle="This month, by category"
             action={<Button size="sm" kind="outline" onClick={() => setEditBudgets(true)}>{bud.length ? 'Edit' : 'Set budgets'}</Button>} />
-          {bud.length === 0 ? <Empty>Set a monthly limit for categories like Food or Fun. Wallet tracks it and warns you early.</Empty> : (
+          {bud.length === 0 ? <Empty>Set a monthly limit for categories like Food or Fun. Walleft tracks it and warns you early.</Empty> : (
             <ul className="space-y-5">{bud.map((b) => <BudgetRow key={b.category.id} b={b} hide={hide} />)}</ul>
           )}
         </Card>

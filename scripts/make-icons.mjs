@@ -1,60 +1,36 @@
-// Generates simple PNG app icons (no dependencies): a dark rounded square with a white wallet.
-import { writeFileSync, mkdirSync } from 'node:fs'
-import { deflateSync } from 'node:zlib'
+// Renders the Walleft app icons (PNG) from the logo mark with Playwright's Chromium.
+// Run: node scripts/make-icons.mjs  (needs Playwright installed: npx playwright or a global install)
+import { mkdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
 
-function crc32(buf) {
-  let c, crc = 0xffffffff
-  for (let n = 0; n < buf.length; n++) {
-    c = (crc ^ buf[n]) & 0xff
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
-    crc = (crc >>> 8) ^ c
-  }
-  return (crc ^ 0xffffffff) >>> 0
-}
-function chunk(type, data) {
-  const len = Buffer.alloc(4); len.writeUInt32BE(data.length)
-  const td = Buffer.concat([Buffer.from(type), data])
-  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td))
-  return Buffer.concat([len, td, crc])
-}
-function png(size, maskable) {
-  const px = Buffer.alloc(size * (size * 4 + 1))
-  const r = maskable ? 0 : size * 0.22
-  const inRound = (x, y) => {
-    const cx = Math.min(Math.max(x, r), size - r), cy = Math.min(Math.max(y, r), size - r)
-    return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
-  }
-  const s = maskable ? 0.62 : 0.74 // wallet scale (maskable keeps a safe zone)
-  const w0 = size * (1 - s) / 2, w1 = size - w0, h0 = size * 0.5 - size * s * 0.36, h1 = size * 0.5 + size * s * 0.36
-  const wr = size * 0.06
-  const inBox = (x, y, x0, y0, x1, y1, rr) => {
-    if (x < x0 || x > x1 || y < y0 || y > y1) return false
-    const cx = Math.min(Math.max(x, x0 + rr), x1 - rr), cy = Math.min(Math.max(y, y0 + rr), y1 - rr)
-    return (x - cx) ** 2 + (y - cy) ** 2 <= rr * rr
-  }
-  const flap0 = w1 - size * s * 0.34, fy0 = size * 0.5 - size * s * 0.11, fy1 = size * 0.5 + size * s * 0.11
-  const dotX = flap0 + size * s * 0.1, dotR = size * s * 0.045
-  for (let y = 0; y < size; y++) {
-    px[y * (size * 4 + 1)] = 0
-    for (let x = 0; x < size; x++) {
-      const i = y * (size * 4 + 1) + 1 + x * 4
-      let c = [0, 0, 0, 0]
-      if (inRound(x + 0.5, y + 0.5)) {
-        c = [24, 24, 27, 255] // zinc-900
-        if (inBox(x, y, w0, h0, w1, h1, wr)) c = [255, 255, 255, 255]
-        if (inBox(x, y, flap0, fy0, w1, fy1, wr * 0.6)) c = [212, 212, 216, 255]
-        if ((x - dotX) ** 2 + (y - size * 0.5) ** 2 <= dotR * dotR) c = [24, 24, 27, 255]
-      }
-      px.set(c, i)
-    }
-  }
-  const ihdr = Buffer.alloc(13)
-  ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 6
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(px)), chunk('IEND', Buffer.alloc(0))])
-}
+const require = createRequire(import.meta.url)
+let playwright
+try { playwright = require('playwright') } catch { playwright = createRequire('/usr/local/lib/node_modules/')('playwright') }
+
+const MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.35 -1.7 24 24" fill="none" width="100%" height="100%">
+  <path d="M3.6 7.6 7.4 16.4 11 10.6 14.6 16.4 16.5 12.6" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16.5 12.6 19 7.6" stroke="#22c55e" stroke-width="3" stroke-linecap="round"/>
+  <path d="M15.9 6.9 20.9 4.2 21.1 9.9Z" fill="#22c55e" stroke="#22c55e" stroke-width="0.8" stroke-linejoin="round"/>
+</svg>`
+
+// [file, size, rounded corners, mark scale]. Maskable and Apple icons are full-bleed squares (the OS rounds them).
+const ICONS = [
+  ['icon-192.png', 192, true, 0.72],
+  ['icon-512.png', 512, true, 0.72],
+  ['maskable-512.png', 512, false, 0.56],
+  ['apple-touch-icon.png', 180, false, 0.68],
+]
+
 mkdirSync('public/icons', { recursive: true })
-writeFileSync('public/icons/icon-192.png', png(192, false))
-writeFileSync('public/icons/icon-512.png', png(512, false))
-writeFileSync('public/icons/maskable-512.png', png(512, true))
-writeFileSync('public/icons/apple-touch-icon.png', png(180, true))
+const browser = await playwright.chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})
+const page = await browser.newPage()
+for (const [file, size, rounded, scale] of ICONS) {
+  await page.setViewportSize({ width: size, height: size })
+  await page.setContent(`<html><body style="margin:0;background:transparent">
+    <div style="width:${size}px;height:${size}px;background:#18181b;border-radius:${rounded ? size * 0.23 : 0}px;display:flex;align-items:center;justify-content:center">
+      <div style="width:${size * scale}px;height:${size * scale}px">${MARK}</div>
+    </div></body></html>`)
+  await page.screenshot({ path: `public/icons/${file}`, omitBackground: true })
+}
+await browser.close()
 console.log('icons written')

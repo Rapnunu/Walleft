@@ -86,7 +86,7 @@ export function Settings({ data }: { data: Data }) {
         <Card>
           <CardHeader title="Privacy and security" />
           <Row title="Hide balances" hint="Shows ₱•••• until you tap the eye. Good for commuting."><Toggle label="Hide balances" on={s.hideBalances} onChange={(v) => saveSettings({ hideBalances: v })} /></Row>
-          <Row title="App lock" hint={s.lock ? 'PIN is on.' : 'Ask for a PIN when opening Wallet.'}><Button size="sm" kind="outline" onClick={() => setPinSheet(true)}>{s.lock ? 'Change PIN' : 'Set PIN'}</Button></Row>
+          <Row title="App lock" hint={s.lock ? 'PIN is on.' : 'Ask for a PIN when opening Walleft.'}><Button size="sm" kind="outline" onClick={() => setPinSheet(true)}>{s.lock ? 'Change PIN' : 'Set PIN'}</Button></Row>
           {s.lock && (
             <Row title="Lock after" hint="Time in the background before the PIN is needed again.">
               <select className="h-9 rounded-lg border border-zinc-200 bg-white px-2.5 text-[13px]" value={s.autoLockSeconds} onChange={(e) => saveSettings({ autoLockSeconds: Number(e.target.value) })}>
@@ -96,23 +96,23 @@ export function Settings({ data }: { data: Data }) {
           )}
           <div className="mt-2 flex gap-3 rounded-xl bg-zinc-50 p-3.5 text-[13px] leading-relaxed text-zinc-600">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-zinc-900" />
-            <p>Wallet will never ask for your OTP, PIN, MPIN or bank login. Anyone who does is a scammer. Your data stays on this device.</p>
+            <p>Walleft will never ask for your OTP, PIN, MPIN or bank login. Anyone who does is a scammer. Your data stays on this device.</p>
           </div>
         </Card>
 
         <Card>
           <CardHeader title="Backup" subtitle="Your data lives only on this device for now. Save a backup now and then." />
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" kind="outline" onClick={async () => download(await exportJson(), `wallet-backup-${today()}.json`)}><Download className="h-3.5 w-3.5" />Save backup</Button>
-            <Button size="sm" kind="outline" onClick={async () => download(await exportCsv(), `wallet-${today()}.csv`)}><FileSpreadsheet className="h-3.5 w-3.5" />Export CSV</Button>
+            <Button size="sm" kind="outline" onClick={async () => download(await exportJson(), `walleft-backup-${today()}.json`)}><Download className="h-3.5 w-3.5" />Save backup</Button>
+            <Button size="sm" kind="outline" onClick={async () => download(await exportCsv(), `walleft-${today()}.csv`)}><FileSpreadsheet className="h-3.5 w-3.5" />Export CSV</Button>
             <Button size="sm" kind="ghost" onClick={() => file.current?.click()}><Upload className="h-3.5 w-3.5" />Restore from backup</Button>
           </div>
           <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={async (e) => {
             const f = e.target.files?.[0]
             e.target.value = ''
             if (!f) return
-            if (f.size > 20_000_000) return setMsg('That file is too large to be a Wallet backup.')
-            if (!confirm('Restoring replaces everything in Wallet with the backup. Continue?')) return
+            if (f.size > 20_000_000) return setMsg('That file is too large to be a Walleft backup.')
+            if (!confirm('Restoring replaces everything in Walleft with the backup. Continue?')) return
             try { await importJson(await f.text()); setMsg('Backup restored.') } catch (err) { setMsg((err as Error).message) }
           }} />
         </Card>
@@ -124,7 +124,7 @@ export function Settings({ data }: { data: Data }) {
             <Button kind="danger" disabled={confirmWipe !== 'ERASE'} onClick={async () => { await wipeAll(); localStorage.clear(); location.reload() }}><Trash2 className="h-4 w-4" />Erase</Button>
           </div>
         </Card>
-        <p className="pb-4 text-center text-xs text-zinc-400">Wallet v1 · Works offline</p>
+        <p className="pb-4 text-center text-xs text-zinc-400">Walleft v1 · Works offline</p>
       </div>
 
       <PinSheet open={pinSheet} onClose={() => setPinSheet(false)} data={data} onDone={setMsg} />
@@ -159,7 +159,7 @@ function PinSheet({ open, onClose, data, onDone }: { open: boolean; onClose: () 
         {lock && pinInput(current, setCurrent, 'Current PIN')}
         {pinInput(pin, setPin, 'New PIN (4–8 digits)')}
         {pinInput(again, setAgain, 'New PIN again')}
-        <Notice>If you forget your PIN, the only way back in is to clear the site's data, which erases Wallet. Keep a backup.</Notice>
+        <Notice>If you forget your PIN, the only way back in is to clear the site's data, which erases Walleft. Keep a backup.</Notice>
         {error && <Notice tone="error">{error}</Notice>}
         <div className="flex gap-2">
           {lock && <Button kind="outline" onClick={() => save(true)}>Turn off</Button>}

@@ -44,9 +44,10 @@ export async function importJson(text: string): Promise<void> {
   try {
     data = JSON.parse(text)
   } catch {
-    throw new Error('This file is not a Wallet backup.')
+    throw new Error('This file is not a Walleft backup.')
   }
-  if (data?.app !== 'wallet' || typeof data.version !== 'number' || data.version > VERSION) throw new Error('This file is not a Wallet backup.')
+  // Backups keep the original 'wallet' id so files made before the Walleft rename still restore.
+  if (data?.app !== 'wallet' || typeof data.version !== 'number' || data.version > VERSION) throw new Error('This file is not a Walleft backup.')
   const tables = ['accounts', 'categories', 'txns', 'planned', 'fx'] as const
   for (const t of tables) if (!isArr(data[t])) throw new Error(`Backup is missing ${t}.`)
   const ok = (rows: Record<string, unknown>[], key: string) => rows.every((r) => typeof r[key] === 'string')
