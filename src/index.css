@@ -14,3 +14,36 @@ body {
 input, select, textarea, button { font: inherit; }
 .num { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 ::selection { background: rgb(24 24 27 / 0.12); }
+
+/* Motion: short, soft, and off when the device asks for reduced motion. */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-up { from { opacity: 0.6; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-6px); } 40%, 60% { transform: translateX(6px); } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+:root { --ease-out: cubic-bezier(0.22, 0.8, 0.3, 1); }
+
+/* Each screen's sections rise in one after another when you open it. */
+.screen > * > * { animation: rise 0.42s var(--ease-out) both; }
+.screen > * > *:nth-child(2) { animation-delay: 50ms; }
+.screen > * > *:nth-child(3) { animation-delay: 100ms; }
+.screen > * > *:nth-child(4) { animation-delay: 150ms; }
+.screen > * > *:nth-child(n + 5) { animation-delay: 200ms; }
+
+.anim-fade { animation: fade-in 0.2s ease-out both; }
+.anim-sheet { animation: sheet-up 0.32s var(--ease-out) both; }
+@media (min-width: 640px) { .anim-sheet { animation-name: pop-in; animation-duration: 0.24s; } }
+.anim-grow-x { transform-origin: left center; animation: grow-x 0.7s var(--ease-out) both; animation-delay: 120ms; }
+.anim-bar { transform-box: fill-box; transform-origin: bottom; animation: grow-y 0.55s var(--ease-out) both; }
+.anim-reveal { animation: reveal 0.9s var(--ease-out) both; animation-delay: 100ms; }
+.anim-shake { animation: shake 0.4s ease-in-out; }
+.anim-toast { animation: toast-in 0.28s var(--ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+}

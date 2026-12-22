@@ -10,6 +10,7 @@ export function LockScreen({ lock, onUnlock }: { lock: NonNullable<Settings['loc
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
   const [wait, setWait] = useState(0)
+  const [shakes, setShakes] = useState(0)
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -32,6 +33,7 @@ export function LockScreen({ lock, onUnlock }: { lock: NonNullable<Settings['loc
     const until = count >= 5 ? Date.now() + 30_000 * 2 ** (count - 5) : 0
     localStorage.setItem(ATTEMPTS, JSON.stringify({ count, until }))
     setError(count >= 5 ? 'Too many tries. Please wait.' : 'Wrong PIN.')
+    setShakes((n) => n + 1)
     setPin('')
   }
 
@@ -62,7 +64,7 @@ export function LockScreen({ lock, onUnlock }: { lock: NonNullable<Settings['loc
           <h1 className="text-xl font-semibold tracking-tight">Walleft is locked</h1>
           <p className="mt-1 text-sm text-zinc-400">Enter your PIN, or type it on your keyboard.</p>
         </div>
-        <div className="flex h-4 gap-3" aria-live="polite" aria-label={`${pin.length} digits entered`}>
+        <div key={shakes} className={`flex h-4 gap-3 ${shakes ? 'anim-shake' : ''}`} aria-live="polite" aria-label={`${pin.length} digits entered`}>
           {Array.from({ length: Math.max(4, pin.length) }, (_, i) => <span key={i} className={`h-3 w-3 rounded-full transition-colors ${i < pin.length ? 'bg-white' : 'bg-white/20'}`} />)}
         </div>
         <p className="-my-3 h-5 text-sm text-amber-300" role="alert">{wait > 0 ? `Try again in ${wait}s` : error}</p>

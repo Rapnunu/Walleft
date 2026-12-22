@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
-      includeAssets: ['icons/apple-touch-icon.png', 'icons/logo.svg'],
+      includeAssets: ['icons/apple-touch-icon.png', 'icons/walleft.svg', 'favicon.ico'],
       manifest: {
         name: 'Walleft',
         short_name: 'Walleft',

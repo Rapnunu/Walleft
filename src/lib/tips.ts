@@ -39,14 +39,14 @@ export function buildTips(args: {
   if (safe.shortfall) {
     const s = safe.shortfall
     const before = safe.nextIncome && safe.nextIncome.date > s.date ? diffDays(safe.nextIncome.date, s.date) : 0
-    const when = label(s.date, today)
+    const on = when(s.date, today)
     const tail = before > 0 ? `, ${before} day${before === 1 ? '' : 's'} before your next income` : ''
     tips.push({
       key: `shortfall:${s.date}`,
       kind: 'shortfall',
       text: s.belowZero
-        ? `You'll be ${formatMoney(s.amount)} short on ${when}${tail}.`
-        : `You'll dip ${formatMoney(s.amount)} below your buffer on ${when}${tail}.`,
+        ? `You'll be ${formatMoney(s.amount)} short ${on}${tail}.`
+        : `You'll dip ${formatMoney(s.amount)} below your buffer ${on}${tail}.`,
       actionLabel: 'See plan',
       action: { kind: 'plan' },
     })

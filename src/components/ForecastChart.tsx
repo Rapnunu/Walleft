@@ -37,7 +37,7 @@ export function ForecastChart({ days, buffer, hide, today }: { days: ForecastDay
           <span className="flex items-center gap-1.5"><span className="w-3 border-t-2 border-dashed border-amber-500" />Buffer</span>
         </p>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-44 w-full md:h-52" preserveAspectRatio="none" role="img" aria-label={`Projected balance; lowest ${m(low.balance)}`}
+      <svg key={days.length} viewBox={`0 0 ${W} ${H}`} className="anim-reveal h-44 w-full md:h-52" preserveAspectRatio="none" role="img" aria-label={`Projected balance; lowest ${m(low.balance)}`}
         onMouseLeave={() => setActive(null)}
         onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const i = Math.round(((e.clientX - r.left) / r.width * W - L) / (W - L - R) * (days.length - 1)); setActive(Math.max(0, Math.min(days.length - 1, i))) }}
         onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const i = Math.round(((e.clientX - r.left) / r.width * W - L) / (W - L - R) * (days.length - 1)); setActive(Math.max(0, Math.min(days.length - 1, i))) }}>

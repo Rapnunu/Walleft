@@ -10,6 +10,7 @@ import { QuickAdd, type AddPreset } from './components/QuickAdd'
 import { PlanForm, type PlanPreset } from './components/PlanForm'
 import { OccurrenceSheet } from './components/OccurrenceSheet'
 import { Logo } from './components/icons'
+import { Toaster } from './components/motion'
 import { Home } from './screens/Home'
 import { Plan } from './screens/Plan'
 import { Accounts } from './screens/Accounts'
@@ -114,7 +115,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-32 pt-5 md:px-8 md:pb-12 md:pt-10 lg:px-10">
+      <main key={tab} className="screen mx-auto max-w-6xl px-4 pb-32 pt-5 md:px-8 md:pb-12 md:pt-10 lg:px-10">
         {tab === 'home' && <Home data={data} onTip={onTip} onPlan={() => setTab('plan')} onOccurrence={setOcc} />}
         {tab === 'dashboard' && <Dashboard data={data} />}
         {tab === 'plan' && <Plan data={data} onAdd={() => setPlanForm({})} onOccurrence={setOcc} onEdit={(p) => setPlanForm({ editing: p })} />}
@@ -137,6 +138,7 @@ export default function App() {
         ))}
       </nav>
 
+      <Toaster />
       <QuickAdd open={add !== null} onClose={() => setAdd(null)} data={data} preset={add?.preset} editing={add?.editing} />
       <PlanForm open={planForm !== null} onClose={() => setPlanForm(null)} data={data} editing={planForm?.editing} preset={planForm?.preset} />
       <OccurrenceSheet occ={occ} data={data} onClose={() => setOcc(null)} onEdit={() => { const p = occ?.planned; setOcc(null); if (p) setPlanForm({ editing: p }) }} />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { deletePlanned, savePlanned } from '../actions'
+import { toast } from '../lib/toast'
 import type { Data } from '../useData'
 import { today } from '../lib/dates'
 import { fromMinor, toMinor } from '../lib/money'
@@ -49,6 +50,7 @@ export function PlanForm({ open, onClose, data, editing, preset }: { open: boole
       categoryId: categoryId || undefined, startDate, repeat, endDate: endDate || undefined,
       certainty: type === 'income' ? certainty : 'sure', handled: editing?.handled ?? [],
     })
+    toast(editing ? 'Plan updated' : 'Added to your plan')
     onClose()
   }
 
@@ -87,7 +89,7 @@ export function PlanForm({ open, onClose, data, editing, preset }: { open: boole
         )}
         {error && <Notice tone="error">{error}</Notice>}
         <div className="flex gap-2">
-          {editing && <Button kind="outline" className="text-red-600" onClick={async () => { await deletePlanned(editing.id); onClose() }}>Delete</Button>}
+          {editing && <Button kind="outline" className="text-red-600" onClick={async () => { await deletePlanned(editing.id); toast('Removed from your plan'); onClose() }}>Delete</Button>}
           <Button type="submit" className="flex-1">Save</Button>
         </div>
       </form>

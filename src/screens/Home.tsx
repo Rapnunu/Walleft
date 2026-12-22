@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AlertTriangle, ArrowRight, Eye, EyeOff, Lightbulb } from 'lucide-react'
+import { useCountUp } from '../components/motion'
 import { saveSettings } from '../db'
 import type { Data } from '../useData'
 import { addDays, diffDays, label } from '../lib/dates'
@@ -31,6 +32,7 @@ export function Home({ data, onTip, onPlan, onOccurrence }: { data: Data; onTip:
     saveSettings({ dismissedTips: { ...settings.dismissedTips, [forever ? `kind:${t.kind}` : t.key]: forever ? 'forever' : today } })
 
   const over = safe.leftToday < 0
+  const shownLeft = useCountUp(Math.max(safe.leftToday, 0))
   const used = safe.dailyLimit > 0 ? Math.min(1, safe.spentToday / safe.dailyLimit) : safe.spentToday > 0 ? 1 : 0
   const incomeDays = safe.nextIncome ? diffDays(safe.nextIncome.date, today) : null
   const cat = (id?: string) => data.categories.find((c) => c.id === id)
@@ -55,14 +57,14 @@ export function Home({ data, onTip, onPlan, onOccurrence }: { data: Data; onTip:
                 </button>
               )}
             </div>
-            <p className={`num mt-2 text-[44px] font-semibold leading-none tracking-tight md:text-[56px] ${over ? 'text-amber-300' : ''}`}>{m(Math.max(safe.leftToday, 0))}</p>
+            <p className={`num mt-2 text-[44px] font-semibold leading-none tracking-tight md:text-[56px] ${over ? 'text-amber-300' : ''}`}>{m(shownLeft)}</p>
             <p className="mt-3 text-sm text-zinc-400">
               {over
                 ? <>You're <span className="text-amber-300">{m(-safe.leftToday)}</span> over today's limit of {m(safe.dailyLimit)}.</>
                 : <>{m(safe.spentToday)} spent of {m(safe.dailyLimit)} today</>}
             </p>
             <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={Math.round(used * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Today's limit used">
-              <div className={`h-full rounded-full ${over ? 'bg-amber-300' : 'bg-white'}`} style={{ width: `${used * 100}%` }} />
+              <div className={`anim-grow-x h-full rounded-full transition-[width] duration-500 ${over ? 'bg-amber-300' : 'bg-white'}`} style={{ width: `${used * 100}%` }} />
             </div>
             <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-white/10 pt-5">
               <div><dt className="text-xs text-zinc-500">Total balance</dt><dd className="num mt-1 text-[15px] font-semibold md:text-base">{m(data.total)}</dd></div>
@@ -96,10 +98,10 @@ export function Home({ data, onTip, onPlan, onOccurrence }: { data: Data; onTip:
                   <span className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${urgent ? 'bg-amber-100 text-amber-700' : 'bg-zinc-100 text-zinc-700'}`}>
                     {urgent ? <AlertTriangle className="h-4 w-4" /> : <Lightbulb className="h-4 w-4" />}
                   </span>
-                  <p className="text-sm leading-relaxed text-zinc-800">{hide ? t.text.replace(/₱[\d,.]+/g, '₱••••') : t.text}</p>
+                  <p className="text-sm leading-relaxed text-zinc-800">{hide ? maskAmounts(t.text) : t.text}</p>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5 pl-11">
-                  <Button size="sm" onClick={() => onTip(t)}>{t.actionLabel}</Button>
+                  <Button size="sm" onClick={() => onTip(t)}>{hide ? maskAmounts(t.actionLabel) : t.actionLabel}</Button>
                   <Button size="sm" kind="ghost" onClick={() => dismiss(t, false)}>Not now</Button>
                   <Button size="sm" kind="ghost" className="text-zinc-400" onClick={() => dismiss(t, true)}>Don't show again</Button>
                 </div>
@@ -134,4 +136,9 @@ export function Home({ data, onTip, onPlan, onOccurrence }: { data: Data; onTip:
       </div>
     </div>
   )
+}
+
+/** Hides money amounts in a tip (any currency symbol followed by digits), keeping the symbol. */
+function maskAmounts(text: string): string {
+  return text.replace(/([^\s\d(]*[^\w\s(),.%])\s?\d[\d,.]*\d|([^\s\d(]*[^\w\s(),.%])\d/gu, (m) => `${m.replace(/\s?\d[\d,.]*$/, '')}••••`)
 }

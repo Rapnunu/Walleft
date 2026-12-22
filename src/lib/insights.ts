@@ -130,7 +130,8 @@ export function budgets(txns: Txn[], categories: Category[], rates: Rates, today
     const spent = txns.filter((t) => isSpend(t) && t.categoryId === c.id && t.date >= p.from && t.date <= today).reduce((s, t) => s + txnBase(t, rates), 0)
     const projected = Math.round((spent / d) * days)
     const share = spent / c.monthlyBudget
-    const state = spent > c.monthlyBudget ? 'over' : share >= 0.8 || projected > c.monthlyBudget ? 'warning' : 'ok'
+    // Pace is only a fair guess after the first week of the month.
+    const state = spent > c.monthlyBudget ? 'over' : share >= 0.8 || (d >= 7 && projected > c.monthlyBudget) ? 'warning' : 'ok'
     out.push({ category: c, budget: c.monthlyBudget, spent, share, projected, daysLeft: days - d, state })
   }
   return out.sort((a, b) => b.share - a.share)

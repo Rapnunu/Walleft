@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { addTxn, deleteTxn, updateTxn } from '../actions'
+import { toast } from '../lib/toast'
 import type { Data } from '../useData'
 import { today } from '../lib/dates'
 import { fromMinor, toMinor } from '../lib/money'
@@ -49,7 +50,9 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
   }, [open])
 
   const account = accounts.find((a) => a.id === accountId) ?? data.accounts.find((a) => a.id === accountId)
-  const toAccount = accounts.find((a) => a.id === toAccountId)
+  // Until one is picked, default to another account in the same currency (or any other account).
+  const others = type === 'transfer' && account ? accounts.filter((a) => a.id !== account.id) : []
+  const toAccount = accounts.find((a) => a.id === toAccountId && a.id !== account?.id) ?? others.find((a) => a.currency === account?.currency) ?? others[0]
   const cross = type === 'transfer' && account && toAccount && account.currency !== toAccount.currency
   const foreign = account && account.currency !== 'PHP' && type !== 'transfer'
   const cats = useMemo(() => data.categories.filter((c) => (type === 'income' ? c.group === 'income' : c.group !== 'income')), [data.categories, type])
@@ -72,8 +75,11 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
       fxRateToPhp: fx,
     }
     if (cross && !row.toAmount) return setError(`Enter how much ${toAccount!.name} received.`)
-    if (editing) await updateTxn(editing.id, row)
-    else await addTxn(row)
+    if (editing) { await updateTxn(editing.id, row); toast('Entry updated') }
+    else {
+      const matched = await addTxn(row)
+      toast(matched ? `Saved and matched to ${matched}` : type === 'income' ? 'Income saved' : type === 'transfer' ? 'Transfer saved' : 'Expense saved')
+    }
     localStorage.setItem(LAST_ACCOUNT, account.id)
     onClose()
   }
@@ -113,7 +119,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
             </Field>
             {type === 'transfer' ? (
               <Field label="To">
-                <select className={inputCls} value={toAccountId} onChange={(e) => setToAccountId(e.target.value)}>
+                <select className={inputCls} value={toAccount?.id ?? ''} onChange={(e) => setToAccountId(e.target.value)}>
                   <option value="">Choose…</option>
                   {accounts.filter((a) => a.id !== accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
@@ -148,7 +154,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
           )}
           {error && <Notice tone="error">{error}</Notice>}
           <div className="flex gap-2">
-            {editing && <Button kind="outline" onClick={async () => { await deleteTxn(editing); onClose() }} className="text-red-600">Delete</Button>}
+            {editing && <Button kind="outline" onClick={async () => { await deleteTxn(editing); toast('Entry deleted'); onClose() }} className="text-red-600">Delete</Button>}
             <Button type="submit" className="flex-1">Save</Button>
           </div>
         </form>

@@ -81,7 +81,7 @@ export function Dashboard({ data }: { data: Data }) {
                       <span className="num shrink-0 font-semibold">{m(amount)} <span className="font-normal text-zinc-400">{Math.round((amount / s.spent) * 100)}%</span></span>
                     </div>
                     <div className="mt-1.5 h-1.5 rounded-full bg-zinc-100">
-                      <div className="h-1.5 rounded-full" style={{ width: `${Math.max(2, (amount / s.byCategory[0].amount) * 100)}%`, background: BAR }} />
+                      <div className="anim-grow-x h-1.5 rounded-full" style={{ width: `${Math.max(2, (amount / s.byCategory[0].amount) * 100)}%`, background: BAR }} />
                     </div>
                   </div>
                 </li>
@@ -132,7 +132,7 @@ function GroupBar({ byGroup, total, hide }: { byGroup: Record<'need' | 'want' | 
   const keys = GROUPS.filter((g) => byGroup[g.key] > 0)
   return (
     <div>
-      <div className="flex h-3 gap-[2px] overflow-hidden rounded-full" role="img" aria-label={keys.map((g) => `${g.label} ${Math.round((byGroup[g.key] / total) * 100)}%`).join(', ')}>
+      <div className="anim-grow-x flex h-3 gap-[2px] overflow-hidden rounded-full" role="img" aria-label={keys.map((g) => `${g.label} ${Math.round((byGroup[g.key] / total) * 100)}%`).join(', ')}>
         {keys.map((g) => <div key={g.key} title={`${g.label}: ${formatMoney(byGroup[g.key], 'PHP', { hide })}`} style={{ width: `${(byGroup[g.key] / total) * 100}%`, background: GROUP_COLOR[g.key] }} />)}
       </div>
       <dl className="mt-5 grid grid-cols-3 gap-3">
@@ -171,7 +171,7 @@ function TimeBars({ buckets, week, today, average, hide }: { buckets: { from: st
           return (
             <g key={b.from} onMouseEnter={() => setActive(i)} onClick={() => setActive(i)} className="cursor-pointer">
               <rect x={padX + i * slot} y={top} width={slot} height={H - top - bottom} fill="transparent" />
-              {b.amount > 0 && <path d={`M${x} ${y(0)}V${y(b.amount) + r}q0 -${r} ${r} -${r}H${x + bw - r}q${r} 0 ${r} ${r}V${y(0)}Z`} fill={BAR} opacity={active === null || active === i ? 1 : 0.35} />}
+              {b.amount > 0 && <path d={`M${x} ${y(0)}V${y(b.amount) + r}q0 -${r} ${r} -${r}H${x + bw - r}q${r} 0 ${r} ${r}V${y(0)}Z`} className="anim-bar" style={{ animationDelay: `${Math.min(i * 18, 400)}ms` }} fill={BAR} opacity={active === null || active === i ? 1 : 0.35} />}
               {b.from > today && <rect x={x} y={y(0) - 2} width={bw} height="2" rx="1" fill="#e4e4e7" />}
             </g>
           )
@@ -201,7 +201,7 @@ function BudgetRow({ b, hide }: { b: BudgetStatus; hide: boolean }) {
         <span className="num text-sm"><span className="font-semibold">{m(b.spent)}</span> <span className="text-zinc-400">/ {m(b.budget)}</span></span>
       </div>
       <div className="mt-2 h-1.5 rounded-full bg-zinc-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${b.category.name} budget`}>
-        <div className="h-1.5 rounded-full" style={{ width: `${Math.min(100, Math.max(2, pct))}%`, background: color }} />
+        <div className="anim-grow-x h-1.5 rounded-full" style={{ width: `${Math.min(100, Math.max(2, pct))}%`, background: color }} />
       </div>
       <p className={`mt-1.5 flex items-center gap-1 text-xs ${b.state === 'over' ? 'text-red-600' : b.state === 'warning' ? 'text-amber-700' : 'text-zinc-500'}`}>
         <Icon className="h-3.5 w-3.5" />{status}<span className="text-zinc-400"> · {b.daysLeft} days left</span>

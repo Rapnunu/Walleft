@@ -3,7 +3,7 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/((?!assets/|icons/|sw.js|workbox-|manifest.webmanifest|registerSW.js).*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!assets/|icons/|favicon\\.ico|sw.js|workbox-|manifest.webmanifest|registerSW.js).*)", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/(.*)",

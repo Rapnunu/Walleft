@@ -1,6 +1,6 @@
 // Renders the Walleft app icons (PNG) from the logo mark with Playwright's Chromium.
 // Run: node scripts/make-icons.mjs  (needs Playwright installed: npx playwright or a global install)
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
@@ -19,6 +19,8 @@ const ICONS = [
   ['icon-512.png', 512, true, 0.72],
   ['maskable-512.png', 512, false, 0.56],
   ['apple-touch-icon.png', 180, false, 0.68],
+  ['fav-32.png', 32, true, 0.76],
+  ['fav-48.png', 48, true, 0.76],
 ]
 
 mkdirSync('public/icons', { recursive: true })
@@ -33,4 +35,19 @@ for (const [file, size, rounded, scale] of ICONS) {
   await page.screenshot({ path: `public/icons/${file}`, omitBackground: true })
 }
 await browser.close()
+
+// favicon.ico for browsers and tools that ask for it directly (PNG images inside an ICO wrapper).
+const pngs = ['fav-32.png', 'fav-48.png'].map((f) => readFileSync(`public/icons/${f}`))
+const header = Buffer.alloc(6); header.writeUInt16LE(0, 0); header.writeUInt16LE(1, 2); header.writeUInt16LE(pngs.length, 4)
+let offset = 6 + 16 * pngs.length
+const entries = pngs.map((png, i) => {
+  const size = [32, 48][i]
+  const e = Buffer.alloc(16)
+  e.writeUInt8(size, 0); e.writeUInt8(size, 1); e.writeUInt16LE(1, 4); e.writeUInt16LE(32, 6)
+  e.writeUInt32LE(png.length, 8); e.writeUInt32LE(offset, 12)
+  offset += png.length
+  return e
+})
+writeFileSync('public/favicon.ico', Buffer.concat([header, ...entries, ...pngs]))
+for (const f of ['fav-32.png', 'fav-48.png']) unlinkSync(`public/icons/${f}`)
 console.log('icons written')
