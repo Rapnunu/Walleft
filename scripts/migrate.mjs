@@ -1,9 +1,13 @@
 // Applies database migrations during the Vercel build.
 // Runs only when the build has the database address (Vercel Production and Preview);
 // local builds and CI skip it. The address is never printed or sent to the browser.
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import pg from 'pg'
+
+// The app shows sign-in only when this build confirmed the database is ready.
+const READY = new URL('../node_modules/.walleft-db-ready', import.meta.url).pathname
+rmSync(READY, { force: true })
 
 const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL
 if (!url) {
@@ -23,7 +27,6 @@ try {
   const role = await client.query("select 1 from pg_roles where rolname = 'authenticated'")
   if (role.rowCount === 0) {
     console.warn('migrate: the Neon Data API is not enabled yet (no "authenticated" role); skipping database setup')
-    process.exitCode = 0
     await client.end()
     process.exit(0)
   }
@@ -43,6 +46,7 @@ try {
     }
   }
   console.log('migrate: up to date')
+  writeFileSync(READY, new Date().toISOString())
 } finally {
   await client.end().catch(() => {})
 }

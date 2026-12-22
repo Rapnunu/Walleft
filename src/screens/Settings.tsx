@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Download, FileSpreadsheet, RefreshCw, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
-import { db, saveSettings, stamp, wipeAll } from '../db'
+import { db, saveSettings, stamp } from '../db'
 import type { Data } from '../useData'
 import { download, exportCsv, exportJson, importJson } from '../lib/backup'
 import { refreshRates } from '../lib/fx'
@@ -10,6 +10,8 @@ import { today } from '../lib/dates'
 import type { Category, CategoryGroup } from '../lib/types'
 import { Button, Card, CardHeader, Field, inputCls, Notice, PageHeader, Segmented, Sheet, Toggle } from '../components/ui'
 import { CatIcon } from '../components/icons'
+import { AccountCard, useAccount } from '../components/AccountSheets'
+import { eraseDevice } from '../cloud/account'
 
 function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -28,6 +30,8 @@ export function Settings({ data }: { data: Data }) {
   const [msg, setMsg] = useState('')
   const [confirmWipe, setConfirmWipe] = useState('')
   const file = useRef<HTMLInputElement>(null)
+  const acc = useAccount()
+  const synced = !!acc.email && acc.status !== 'signed-out' && acc.status !== 'unavailable'
   const autoBuffer = data.settings.bufferOverride === null ? data.buffer : null
 
   return (
@@ -36,6 +40,7 @@ export function Settings({ data }: { data: Data }) {
       {msg && <div className="mb-4"><Notice tone="success">{msg}</Notice></div>}
 
       <div className="space-y-4 md:space-y-5">
+        <AccountCard />
         <Card>
           <CardHeader title="Safe to spend" subtitle="How your daily limit is worked out" />
           <Row title="Period" hint="Split money until your next income, or by calendar week.">
@@ -96,12 +101,12 @@ export function Settings({ data }: { data: Data }) {
           )}
           <div className="mt-2 flex gap-3 rounded-xl bg-zinc-50 p-3.5 text-[13px] leading-relaxed text-zinc-600">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-zinc-900" />
-            <p>Walleft will never ask for your OTP, PIN, MPIN or bank login. Anyone who does is a scammer. Your data stays on this device.</p>
+            <p>Walleft will never ask for your OTP, PIN, MPIN or bank login. Anyone who does is a scammer. {synced ? 'Your entries are visible only to you when signed in. The PIN stays on this device.' : 'Your data stays on this device.'}</p>
           </div>
         </Card>
 
         <Card>
-          <CardHeader title="Backup" subtitle="Your data lives only on this device for now. Save a backup now and then." />
+          <CardHeader title="Backup" subtitle={synced ? 'Your entries are saved in your account. A backup file is still handy to keep.' : 'Your data lives only on this device. Save a backup now and then, or sign in to keep it in your account.'} />
           <div className="flex flex-wrap gap-2">
             <Button size="sm" kind="outline" onClick={async () => download(await exportJson(), `walleft-backup-${today()}.json`)}><Download className="h-3.5 w-3.5" />Save backup</Button>
             <Button size="sm" kind="outline" onClick={async () => download(await exportCsv(), `walleft-${today()}.csv`)}><FileSpreadsheet className="h-3.5 w-3.5" />Export CSV</Button>
@@ -118,13 +123,13 @@ export function Settings({ data }: { data: Data }) {
         </Card>
 
         <Card className="border-red-200/70">
-          <CardHeader title="Erase everything" subtitle="Deletes all accounts, entries, plans and settings from this device. Type ERASE to confirm." />
+          <CardHeader title="Erase everything" subtitle="Deletes all accounts, entries, plans and settings from this device. If you're signed in, this also signs you out; your account keeps its entries. Type ERASE to confirm." />
           <div className="flex gap-2">
             <input className={`${inputCls} md:max-w-xs`} value={confirmWipe} onChange={(e) => setConfirmWipe(e.target.value)} placeholder="ERASE" aria-label="Type ERASE to confirm" />
-            <Button kind="danger" disabled={confirmWipe !== 'ERASE'} onClick={async () => { await wipeAll(); localStorage.clear(); location.reload() }}><Trash2 className="h-4 w-4" />Erase</Button>
+            <Button kind="danger" disabled={confirmWipe !== 'ERASE'} onClick={() => eraseDevice()}><Trash2 className="h-4 w-4" />Erase</Button>
           </div>
         </Card>
-        <p className="pb-4 text-center text-xs text-zinc-400">Walleft v1 · Works offline</p>
+        <p className="pb-4 text-center text-xs text-zinc-400">Walleft v2 · Works offline</p>
       </div>
 
       <PinSheet open={pinSheet} onClose={() => setPinSheet(false)} data={data} onDone={setMsg} />

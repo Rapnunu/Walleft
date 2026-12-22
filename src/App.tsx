@@ -20,6 +20,9 @@ import { Settings } from './screens/Settings'
 import { Dashboard } from './screens/Dashboard'
 import { Onboarding } from './screens/Onboarding'
 import { LockScreen } from './screens/LockScreen'
+import { AuthSheet, LinkChoiceSheet } from './components/AccountSheets'
+import { initAccount } from './cloud/account'
+import { toast } from './lib/toast'
 
 type Tab = 'home' | 'dashboard' | 'plan' | 'accounts' | 'history' | 'settings'
 const TABS = [
@@ -41,7 +44,22 @@ export default function App() {
   const hiddenAt = useRef<number | null>(null)
   const lock = data.settings.lock
 
+  const [authLink, setAuthLink] = useState<null | 'reset' | 'sign-in'>(null)
   useEffect(() => { seedCategories() }, [])
+  useEffect(() => {
+    initAccount()
+    // Links from account emails (confirm email, reset password).
+    const q = new URLSearchParams(location.search)
+    const a = q.get('account')
+    if (a === 'reset' && q.get('token')) setAuthLink('reset')
+    else if (a === 'verified') { history.replaceState(null, '', '/'); toast('Email confirmed. Sign in to start syncing.'); setAuthLink('sign-in') }
+  }, [])
+  const accountSheets = (
+    <>
+      <LinkChoiceSheet />
+      <AuthSheet open={authLink !== null} onClose={() => { setAuthLink(null); if (authLink === 'reset') history.replaceState(null, '', '/') }} initialMode={authLink ?? 'sign-in'} />
+    </>
+  )
   // Start unlocked when no PIN is set, so setting one later doesn't lock you out at once.
   useEffect(() => { if (data.ready && !lock) setLocked(false) }, [data.ready, lock])
   useEffect(() => { window.scrollTo(0, 0) }, [tab])
@@ -68,7 +86,7 @@ export default function App() {
 
   if (!data.ready) return <AppSkeleton />
   if (lock && locked) return <LockScreen lock={lock} onUnlock={() => setLocked(false)} />
-  if (!data.settings.onboarded) return <Onboarding />
+  if (!data.settings.onboarded) return <><Onboarding onSignIn={() => setAuthLink('sign-in')} />{accountSheets}<Toaster /></>
 
   const onTip = (t: Tip) => {
     if (t.action.kind === 'plan') setTab('plan')
@@ -140,6 +158,7 @@ export default function App() {
       </nav>
 
       <Toaster />
+      {accountSheets}
       <QuickAdd open={add !== null} onClose={() => setAdd(null)} data={data} preset={add?.preset} editing={add?.editing} />
       <PlanForm open={planForm !== null} onClose={() => setPlanForm(null)} data={data} editing={planForm?.editing} preset={planForm?.preset} />
       <OccurrenceSheet occ={occ} data={data} onClose={() => setOcc(null)} onEdit={() => { const p = occ?.planned; setOcc(null); if (p) setPlanForm({ editing: p }) }} />
