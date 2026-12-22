@@ -20,6 +20,13 @@ Please don't open a public issue for a security problem. Email the owner of this
 - CI runs lint, type checks, tests, a build and `npm audit --audit-level=high` on every push and pull request.
 - `main` is protected: changes go in through pull requests with passing checks.
 
-## Version 2 (sign-in and sync, planned)
+## Version 2 (sign-in and sync)
 
-Neon Postgres with row-level security on every table, keyed to the signed-in user; tests that one user can never read another's rows; short-lived tokens only in the browser; no amounts in server logs; data export and account deletion; a privacy policy under the Philippine Data Privacy Act of 2012; a security review before sign-up opens.
+- **Each person sees only their own entries.** Synced entries live in one Neon Postgres table with row-level security forced on: every read and write is limited to rows whose `user_id` matches the signed-in user's token. Signed-out requests get nothing. `db/test/rls.check.mjs` checks this in CI (14 checks), and it was also checked on the live site.
+- **No secrets in the browser.** The browser only knows the public addresses of Neon Auth and the Data API. The database password (`DATABASE_URL`) and the Neon API key (`NEON_API_KEY`) are Vercel secrets used only during the build and by `/api/delete-account`.
+- **Trusted domains.** Neon Auth accepts sign-ins only from `https://walleft.vercel.app` and `https://wallet-ivory-theta.vercel.app`.
+- **Account deletion.** Delete account asks for the password again, erases the person's synced rows, then calls `/api/delete-account`. That endpoint verifies the caller's own token against Neon Auth's public keys and deletes only that user's login, through the Neon API.
+- **Per-device secrets stay on the device.** The PIN, lock and hide-balances settings are never synced.
+- **Sign-out on shared devices** saves pending changes, then removes the entries from that device.
+- **Sample data** uses a separate on-device database and never syncs.
+- **Privacy notice** in plain language under the Philippine Data Privacy Act of 2012, shown at sign-up.
