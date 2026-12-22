@@ -35,7 +35,7 @@ Most budget apps tell you what you already spent. Walleft looks ahead. It adds u
 
 ## Features
 
-| | |
+| Feature | What it does |
 |---|---|
 | **Safe to spend today** | A daily limit that keeps a buffer for your needs and stretches your money to your next income. Savings accounts are left alone. |
 | **Forecast** | Your balance 7, 14 or 30 days ahead, with planned income and bills. |
