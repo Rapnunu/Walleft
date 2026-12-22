@@ -103,3 +103,7 @@ Configuration comes from Vercel environment variables; see [.env.example](.env.e
 - Secret scan of the whole Git history
 
 Security details: [SECURITY.md](SECURITY.md).
+
+## License
+
+Copyright © 2026 Rapnunu. All rights reserved. The code is public to read, but not licensed for reuse. See [LICENSE](LICENSE).
