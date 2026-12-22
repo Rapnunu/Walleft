@@ -1,26 +1,66 @@
+<div align="center">
+
+<img src="docs/logo.svg" width="72" height="72" alt="Walleft logo" />
+
 # Walleft
 
 **Know what you can safely spend today, and what next week looks like.**
 
-Walleft is a budget and forecast app for phone and computer, made for people on an allowance, a salary or freelance pay in the Philippines. It keeps cash, e-wallet and bank balances in one place, plans income and bills ahead, and shows one number: **safe to spend today**.
+A budget and forecast app for phone and computer, made for people living on an allowance, a salary or freelance pay in the Philippines.
 
-Live: <https://walleft.vercel.app>
+[Open Walleft](https://walleft.vercel.app) · [Security](SECURITY.md)
+
+<br />
+
+<img src="docs/screenshots/desktop-home.png" alt="Walleft home on a computer: safe to spend today, forecast and upcoming income and bills" width="100%" />
+
+</div>
+
+<br />
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/screenshots/phone-home.png" alt="Home on a phone" /><br /><sub><b>Safe to spend today</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/phone-add.png" alt="Adding an expense" /><br /><sub><b>Add in seconds</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/phone-accounts.png" alt="Accounts in pesos and dollars" /><br /><sub><b>Every account, one total</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/phone-dashboard.png" alt="Dashboard" /><br /><sub><b>Where it went</b></sub></td>
+  </tr>
+</table>
+
+<sub>Screenshots use Walleft's built-in sample data. None of it is real.</sub>
+
+## Why Walleft
+
+Most budget apps tell you what you already spent. Walleft looks ahead. It adds up your cash, e-wallets and bank accounts, subtracts the bills coming before your next allowance or payday, keeps a buffer for your needs, and gives you one number: how much you can spend **today** without running short.
 
 ## Features
 
 | | |
 |---|---|
-| **Safe to spend today** | A daily limit that keeps a buffer for your needs and stretches your money to your next income |
-| **Forecast** | Your balance 7, 14 or 30 days ahead, with planned income and bills |
-| **Accounts** | Cash, GCash, Maya, banks and savings, in pesos or other currencies with live exchange rates |
-| **Plans** | Repeating income and bills: weekly, every 2 weeks, the 15th and 30th, or monthly |
-| **Dashboard** | Spending by day, needs vs wants vs savings, budgets by category |
-| **Smart tips** | Warnings before you run short, bills your account can't cover, overspending |
-| **Sync** | Optional account to keep phone and computer the same (version 2) |
-| **Privacy** | PIN lock, hide balances, works offline, no bank logins, never asks for OTPs |
-| **Sample data** | Explore the app with made-up entries, kept apart from real ones |
+| **Safe to spend today** | A daily limit that keeps a buffer for your needs and stretches your money to your next income. Savings accounts are left alone. |
+| **Forecast** | Your balance 7, 14 or 30 days ahead, with planned income and bills. |
+| **Accounts** | Cash, GCash, Maya, banks and savings, in pesos or other currencies with live exchange rates. |
+| **Plans** | Repeating income and bills: weekly, every 2 weeks, the 15th and 30th, or monthly. Mark income as sure, likely or maybe. |
+| **Dashboard** | Spending by day, needs vs wants vs savings, and monthly budgets by category. |
+| **Smart tips** | Warnings before you run short, bills an account can't cover, and budgets close to the limit, each with a one-tap fix. |
+| **Sync** | An optional account keeps your phone and computer the same. Entries already on your device move into it. |
+| **Privacy** | PIN lock, hide balances, works offline. Never asks for bank logins, OTPs or PINs. |
+| **Sample data** | Explore the app with made-up entries, kept apart from your own. |
 
-**How safe to spend works:** (lowest balance before your next income − buffer) ÷ days until then. Savings accounts are left out. Spending today lowers today's figure; anything unspent rolls into tomorrow.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/desktop-dashboard.png" alt="Dashboard on a computer" /></td>
+    <td width="50%"><img src="docs/screenshots/desktop-plan.png" alt="Plan on a computer" /></td>
+  </tr>
+</table>
+
+### How safe to spend works
+
+```
+safe to spend today = (lowest balance before your next income − buffer) ÷ days until then
+```
+
+The buffer is a week of your usual spending on needs, worked out from your own history. Spending today lowers today's figure; anything you don't spend rolls into tomorrow.
 
 ## How it's built
 
@@ -39,6 +79,7 @@ api/              delete-account: server step that removes a login
 db/migrations/    Database tables and row-level security
 db/test/          Checks that one user can never see another's data
 scripts/          Migrations during deploy, icon generation
+docs/             Logo and screenshots for this page
 ```
 
 ## Development

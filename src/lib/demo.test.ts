@@ -3,6 +3,7 @@ import { buildDemo } from './demo'
 import { DEFAULT_CATEGORIES } from '../db'
 import { accountBalances, spendingMoney } from './forecast'
 import { period, summarize } from './insights'
+import { buildTips } from './tips'
 
 describe('sample data', () => {
   const now = '2026-12-22'
@@ -66,5 +67,16 @@ describe('dashboard counts money moved to savings', () => {
     expect(s.saved).toBeGreaterThan(0)
     expect(s.byGroup.savings).toBe(without.byGroup.savings + s.saved)
     expect(s.spent).toBe(without.spent)
+  })
+})
+
+describe('repeating-expense tip', () => {
+  it('does not call irregular fares a monthly bill', () => {
+    const now = '2026-12-22'
+    const d = buildDemo(now, DEFAULT_CATEGORIES)
+    const b = accountBalances(d.accounts, d.txns, now)
+    const safe = { dailyLimit: 250000, leftToday: 240000, spentToday: 10000, buffer: 179200, nextIncome: null, periodEnd: now, lowest: { balance: 900000, date: now } }
+    const tips = buildTips({ today: now, safe: safe as never, accounts: d.accounts, balances: b, txns: d.txns, planned: d.planned, categories: d.categories, rates: { USD: 58.2 } })
+    expect(tips.filter((t) => t.kind === 'recurring').map((t) => t.text)).toEqual([])
   })
 })

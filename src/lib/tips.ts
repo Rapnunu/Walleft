@@ -174,8 +174,10 @@ function findRecurring(txns: Txn[], planned: Planned[], today: Day) {
     if (dates.length < 3) continue
     const gaps = dates.slice(1).map((d, i) => diffDays(d, dates[i]))
     const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length
-    if (avg < 5) continue // daily habits (like fare) are not bills
-    const repeat: Planned['repeat'] = avg <= 10 ? 'weekly' : 'monthly'
+    // Only steady rhythms count: every gap close to a week, or close to a month.
+    // Irregular repeats (a ₱34 jeep ride on random days) are not bills.
+    const repeat: Planned['repeat'] | null = gaps.length >= 3 && gaps.every((g) => g >= 6 && g <= 8) ? 'weekly' : gaps.every((g) => g >= 26 && g <= 34) ? 'monthly' : null
+    if (!repeat) continue
     const last = dates.at(-1)!
     const next = repeat === 'weekly' ? addDays(last, 7) : addDays(last, Math.round(avg))
     const t = list[list.length - 1]
