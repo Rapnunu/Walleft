@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChartColumn, House, CalendarDays, Wallet as WalletIcon, ReceiptText, Settings as SettingsIcon, Lock, Plus } from 'lucide-react'
+import { ChartColumn, House, CalendarDays, Wallet as WalletIcon, ReceiptText, Settings as SettingsIcon, Lock, Plus, Cloud } from 'lucide-react'
 import { useData } from './useData'
 import { seedCategories } from './db'
 import { exitDemo, isDemo } from './lib/demo'
@@ -21,7 +21,7 @@ import { Settings } from './screens/Settings'
 import { Dashboard } from './screens/Dashboard'
 import { Onboarding } from './screens/Onboarding'
 import { LockScreen } from './screens/LockScreen'
-import { AuthSheet, LinkChoiceSheet } from './components/AccountSheets'
+import { AuthSheet, LinkChoiceSheet, useAccount } from './components/AccountSheets'
 import { initAccount } from './cloud/account'
 import { toast } from './lib/toast'
 
@@ -46,6 +46,8 @@ export default function App() {
   const lock = data.settings.lock
 
   const [authLink, setAuthLink] = useState<null | 'reset' | 'sign-in'>(null)
+  const account = useAccount()
+  const offerSignIn = account.status === 'signed-out'
   useEffect(() => { if (!isDemo()) seedCategories() }, [])
   useEffect(() => {
     initAccount()
@@ -114,6 +116,11 @@ export default function App() {
           ))}
         </nav>
         <div className="mt-auto flex flex-col gap-0.5 border-t border-zinc-100 pt-4">
+          {offerSignIn && (
+            <button onClick={() => setAuthLink('sign-in')} className="flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900">
+              <Cloud className="h-[18px] w-[18px]" strokeWidth={1.75} />Sign in to sync
+            </button>
+          )}
           <button onClick={() => go('settings')} aria-current={tab === 'settings' ? 'page' : undefined}
             className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium ${tab === 'settings' ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900'}`}>
             <SettingsIcon className="h-[18px] w-[18px]" strokeWidth={1.75} />Settings
@@ -137,6 +144,7 @@ export default function App() {
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-zinc-200/70 bg-zinc-50/85 px-4 backdrop-blur-md md:hidden">
         <Logo />
         <div className="flex items-center gap-1">
+          {offerSignIn && <button onClick={() => setAuthLink('sign-in')} className="mr-1 inline-flex h-8 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-700 hover:border-zinc-300"><Cloud className="h-3.5 w-3.5" strokeWidth={2} />Sign in</button>}
           {lock && <button onClick={() => setLocked(true)} className="rounded-full p-2.5 text-zinc-500 hover:bg-zinc-100" aria-label="Lock now"><Lock className="h-5 w-5" strokeWidth={1.75} /></button>}
           <button onClick={() => go('settings')} className={`rounded-full p-2.5 hover:bg-zinc-100 ${tab === 'settings' ? 'text-zinc-900' : 'text-zinc-500'}`} aria-label="Settings"><SettingsIcon className="h-5 w-5" strokeWidth={1.75} /></button>
         </div>
