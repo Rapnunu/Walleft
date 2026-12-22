@@ -10,10 +10,14 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "migrate": "node scripts/migrate.mjs",
+    "test:rls": "node db/test/rls.check.mjs",
+    "vercel-build": "node scripts/migrate.mjs && npm run build"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
+    "@neon/neon-js": "^0.10.3",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "lucide-react": "^1.94.0",
@@ -27,6 +31,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "oxlint": "^1.97.0",
+    "pg": "^8.23.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.3",
