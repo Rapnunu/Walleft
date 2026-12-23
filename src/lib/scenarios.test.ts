@@ -34,11 +34,10 @@ function run(opts: { accounts?: Account[]; txns?: Txn[]; planned?: Planned[]; ca
 type Day = string
 
 describe('safe to spend', () => {
-  it('new user with no income planned uses the rest of the week', () => {
+  it('new user with no income planned uses the rest of the week, but never less than 7 days', () => {
     const { safe } = run({})
-    // Tue to Sun is 6 days: (3000 - 500) / 6 = 416.67, rounded down to whole pesos.
     expect(safe.days).toBe(6)
-    expect(safe.dailyLimit).toBe(P(416))
+    expect(safe.dailyLimit).toBe(P(357)) // (3000 - 500) / 7, rounded down to whole pesos
     expect(safe.nextIncome).toBeNull()
   })
   it('on a Sunday the week period is one day', () => {
@@ -46,12 +45,14 @@ describe('safe to spend', () => {
     expect(weekday(sunday)).toBe(0)
     const { safe } = run({ today: sunday })
     expect(safe.days).toBe(1)
-    expect(safe.dailyLimit).toBe(P(2500))
+    expect(safe.dailyLimit).toBe(P(357)) // not all ₱2,500 at once
   })
-  it('weekly allowance tomorrow: today is the last day', () => {
+  it('weekly allowance tomorrow: the limit stays near a day of allowance', () => {
     const { safe } = run({ planned: [plan({ id: 'allow', type: 'income', amount: P(3000), startDate: addDays(TODAY, 1), repeat: 'weekly' })] })
     expect(safe.days).toBe(1)
-    expect(safe.dailyLimit).toBe(P(2500))
+    expect(safe.dailyLimit).toBe(P(428)) // 3000 / 7, not all ₱2,500 that is free
+    expect(safe.capped).toBe(true)
+    expect(safe.extra).toBe(P(2072))
   })
   it('a bill before payday lowers the limit, a bill after payday does not', () => {
     const payday = addDays(TODAY, 5)

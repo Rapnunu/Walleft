@@ -5,8 +5,10 @@
  * changed since the last sync and pulls rows changed elsewhere; the newest edit of
  * each row wins (the database enforces the same rule).
  */
+import { today } from '../lib/dates'
+import { envelopeStatuses, everydayTxns } from '../lib/envelopes'
 import { db, getSettings, saveSettings, SYNCED_SETTINGS } from '../db'
-import type { Settings } from '../lib/types'
+import type { Account, Category, Settings, Txn } from '../lib/types'
 
 export type Kind = 'accounts' | 'categories' | 'txns' | 'planned' | 'settings'
 export const TABLE_KINDS = ['accounts', 'categories', 'txns', 'planned'] as const
@@ -122,6 +124,12 @@ export async function syncOnce(remote: Remote, userId: string): Promise<{ pushed
   return { pushed: out.length, pulled }
 }
 
+const rates = async () => Object.fromEntries((await db.fx.toArray()).map((r) => [r.currency, r.rate]))
+
+function envelopesLeft(categories: Category[], txns: Txn[], accounts: Account[], fx: Record<string, number>): Map<string, number> {
+  return new Map(envelopeStatuses(categories, everydayTxns(txns, accounts), fx, today()).map((e) => [e.category.id, e.left]))
+}
+
 export type LinkChoice = 'merge' | 'replace'
 
 /**
@@ -149,11 +157,19 @@ export async function linkDevice(remote: Remote, userId: string, choice?: LinkCh
     // Keep both. Categories with the same name become one, so totals don't split.
     const all = await remote.pull(null)
     const remoteCats = all.filter((r) => r.kind === 'categories' && !r.deleted)
+    const remoteOpen = new Set(remoteCats.filter((r) => r.data.envelope).map((r) => r.id))
     const byName = new Map(remoteCats.map((r) => [String(r.data.name ?? '').trim().toLowerCase(), r.id]))
     const localCats = await db.categories.toArray()
+    // Both sides may have put money in the same envelope. Both sides' accounts are kept,
+    // so what is left in each envelope is added up too.
+    const left = new Map<string, number>()
+    const here = envelopesLeft(localCats, await db.txns.toArray(), await db.accounts.toArray(), await rates())
+    const live = <T,>(kind: Kind) => all.filter((r) => r.kind === kind && !r.deleted).map((r) => ({ ...r.data, id: r.id }) as T)
+    const there = envelopesLeft(live<Category>('categories'), live<Txn>('txns'), live<Account>('accounts'), await rates())
     for (const c of localCats) {
       const target = byName.get(c.name.trim().toLowerCase())
       if (!target || target === c.id) continue
+      if (c.envelope || remoteOpen.has(target)) left.set(target, (left.get(target) ?? 0) + (here.get(c.id) ?? 0))
       await db.transaction('rw', [db.txns, db.planned, db.categories], async () => {
         const now = Date.now()
         await db.txns.where('categoryId').equals(c.id).modify({ categoryId: target, updatedAt: now })
@@ -162,6 +178,11 @@ export async function linkDevice(remote: Remote, userId: string, choice?: LinkCh
       })
     }
     await applyRemote(all)
+    for (const [id, amount] of left) {
+      const day = today(), now = Date.now()
+      // Reopened now with the combined amount; earlier spending is already taken off.
+      await db.categories.update(id, { envelope: { openedAt: now, openedOn: day, added: { [day.slice(0, 7)]: amount + (there.get(id) ?? 0) } }, updatedAt: now })
+    }
     await setSyncState({ userId, lastPushAt: 0, lastPullAt: newest(all, null), lastSyncedAt: null })
     await syncOnce(remote, userId)
     return 'linked'

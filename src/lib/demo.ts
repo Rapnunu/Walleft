@@ -101,6 +101,12 @@ export function buildDemo(now: Day = today(), defaults: { name: string; group: C
   add({ date: addDays(now, -12), type: 'transfer', amount: 40000, toAmount: peso(400 * USD_RATE), accountId: usd.id, toAccountId: bank.id, note: 'Withdraw to BPI' })
   add({ date: addDays(now, -11), type: 'transfer', amount: peso(22620), accountId: bank.id, toAccountId: savings.id, note: 'Save most of the VA pay' })
 
+  // Money already set aside for the month. Opened after the entries above, so only new spending draws from it.
+  const aside: Record<string, number> = { Bills: 3500, Medical: 500, Transport: 400, Food: 1200, 'Load & internet': 300 }
+  for (const c of categories) {
+    if (aside[c.name]) c.envelope = { openedAt: t + n, openedOn: now, added: { [now.slice(0, 7)]: peso(aside[c.name]) } }
+  }
+
   // Pick opening balances so today's balances look like a real intern's.
   const target: Record<string, number> = { [cash.id]: peso(640), [gcash.id]: peso(1385), [bank.id]: peso(4250), [savings.id]: peso(28000), [usd.id]: 5000 }
   for (const a of accounts) {

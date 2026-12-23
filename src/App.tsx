@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChartColumn, House, CalendarDays, Wallet as WalletIcon, ReceiptText, Settings as SettingsIcon, Lock, Plus, Cloud } from 'lucide-react'
+import { ChartColumn, House, CalendarDays, Wallet as WalletIcon, ReceiptText, Settings as SettingsIcon, Lock, Plus, Cloud, Mail } from 'lucide-react'
 import { useData } from './useData'
 import { seedCategories } from './db'
 import { exitDemo, isDemo } from './lib/demo'
@@ -14,6 +14,7 @@ import { Logo } from './components/icons'
 import { Toaster } from './components/motion'
 import { AppSkeleton } from './components/Skeleton'
 import { Home } from './screens/Home'
+import { Envelopes } from './screens/Envelopes'
 import { Plan } from './screens/Plan'
 import { Accounts } from './screens/Accounts'
 import { History } from './screens/History'
@@ -25,14 +26,17 @@ import { AuthSheet, LinkChoiceSheet, useAccount } from './components/AccountShee
 import { initAccount } from './cloud/account'
 import { toast } from './lib/toast'
 
-type Tab = 'home' | 'dashboard' | 'plan' | 'accounts' | 'history' | 'settings'
+type Tab = 'home' | 'envelopes' | 'dashboard' | 'plan' | 'accounts' | 'history' | 'settings'
 const TABS = [
   { id: 'home', label: 'Home', Icon: House },
-  { id: 'dashboard', label: 'Dashboard', Icon: ChartColumn },
+  { id: 'envelopes', label: 'Envelopes', Icon: Mail },
   { id: 'plan', label: 'Plan', Icon: CalendarDays },
   { id: 'accounts', label: 'Accounts', Icon: WalletIcon },
+  { id: 'dashboard', label: 'Dashboard', Icon: ChartColumn },
   { id: 'history', label: 'History', Icon: ReceiptText },
 ] as const
+/** Five fit on a phone; History sits in the top bar there. */
+const PHONE_TABS = TABS.filter((t) => t.id !== 'history')
 
 export default function App() {
   const data = useData()
@@ -94,6 +98,7 @@ export default function App() {
   const onTip = (t: Tip) => {
     if (t.action.kind === 'plan') setTab('plan')
     else if (t.action.kind === 'dashboard') setTab('dashboard')
+    else if (t.action.kind === 'envelopes') setTab('envelopes')
     else if (t.action.kind === 'add') setAdd({ preset: t.action.preset })
     else setPlanForm({ preset: { ...t.action.preset, type: 'expense' } })
   }
@@ -146,12 +151,14 @@ export default function App() {
         <div className="flex items-center gap-1">
           {offerSignIn && <button onClick={() => setAuthLink('sign-in')} className="mr-1 inline-flex h-8 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-700 hover:border-zinc-300"><Cloud className="h-3.5 w-3.5" strokeWidth={2} />Sign in</button>}
           {lock && <button onClick={() => setLocked(true)} className="rounded-full p-2.5 text-zinc-500 hover:bg-zinc-100" aria-label="Lock now"><Lock className="h-5 w-5" strokeWidth={1.75} /></button>}
+          <button onClick={() => go('history')} className={`rounded-full p-2.5 hover:bg-zinc-100 ${tab === 'history' ? 'text-zinc-900' : 'text-zinc-500'}`} aria-label="History"><ReceiptText className="h-5 w-5" strokeWidth={1.75} /></button>
           <button onClick={() => go('settings')} className={`rounded-full p-2.5 hover:bg-zinc-100 ${tab === 'settings' ? 'text-zinc-900' : 'text-zinc-500'}`} aria-label="Settings"><SettingsIcon className="h-5 w-5" strokeWidth={1.75} /></button>
         </div>
       </header>
 
       <main key={tab} className="screen mx-auto max-w-6xl px-4 pb-32 pt-5 md:px-8 md:pb-12 md:pt-10 lg:px-10">
-        {tab === 'home' && <Home data={data} onTip={onTip} onPlan={() => setTab('plan')} onOccurrence={setOcc} />}
+        {tab === 'home' && <Home data={data} onTip={onTip} onPlan={() => setTab('plan')} onEnvelopes={() => setTab('envelopes')} onOccurrence={setOcc} />}
+        {tab === 'envelopes' && <Envelopes data={data} />}
         {tab === 'dashboard' && <Dashboard data={data} />}
         {tab === 'plan' && <Plan data={data} onAdd={() => setPlanForm({})} onOccurrence={setOcc} onEdit={(p) => setPlanForm({ editing: p })} />}
         {tab === 'accounts' && <Accounts data={data} onOpen={(id) => { setHistoryAccount(id); setTab('history') }} />}
@@ -165,7 +172,7 @@ export default function App() {
         <Plus className="h-6 w-6" strokeWidth={2.5} />
       </button>
       <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-zinc-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden" aria-label="Main">
-        {TABS.map(({ id, label, Icon }) => (
+        {PHONE_TABS.map(({ id, label, Icon }) => (
           <button key={id} onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined}
             className={`flex min-w-0 flex-col items-center gap-1 pb-2 pt-2.5 text-[10px] font-medium min-[380px]:text-[11px] ${tab === id ? 'text-zinc-900' : 'text-zinc-400'}`}>
             <Icon className="h-[22px] w-[22px]" strokeWidth={tab === id ? 2.25 : 1.75} />{label}

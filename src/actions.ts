@@ -1,7 +1,8 @@
 import { db, stamp } from './db'
 import { today } from './lib/dates'
+import { withAdded } from './lib/envelopes'
 import { findPlannedMatch, type Occurrence } from './lib/schedule'
-import type { Planned, Txn } from './lib/types'
+import type { Account, Planned, Txn } from './lib/types'
 
 /** Add an entry. Returns the planned item it was matched to, if any. */
 export async function addTxn(t: Omit<Txn, 'id' | 'createdAt' | 'updatedAt'>): Promise<string | null> {
@@ -64,4 +65,39 @@ export async function markDone(o: Occurrence, amount: number, rate?: number): Pr
 export async function skip(o: Occurrence): Promise<void> {
   const fresh = await db.planned.get(o.planned.id)
   if (fresh) await db.planned.update(fresh.id, { handled: [...fresh.handled, o.date], updatedAt: Date.now() })
+}
+
+/** Move money between envelopes. `null` stands for money that isn't set aside. */
+export async function moveMoney(from: string | null, to: string | null, amount: number): Promise<void> {
+  if (amount <= 0 || from === to) return
+  await setAside([...(from ? [{ id: from, amount: -amount }] : []), ...(to ? [{ id: to, amount }] : [])])
+}
+
+/** Put money in several envelopes at once, opening the ones that don't exist yet. */
+export async function setAside(changes: { id: string; amount: number }[]): Promise<void> {
+  const day = today()
+  await db.transaction('rw', db.categories, async () => {
+    for (const { id, amount } of changes) {
+      const c = await db.categories.get(id)
+      if (c && amount !== 0) await db.categories.update(id, { envelope: withAdded(c, amount, day), updatedAt: Date.now() })
+    }
+  })
+}
+
+/** Close an envelope. Whatever is left in it becomes free money again. */
+export async function closeEnvelope(id: string): Promise<void> {
+  await db.categories.update(id, { envelope: undefined, updatedAt: Date.now() })
+}
+
+/** Move pesos into a savings account, creating one when there is none yet. */
+export async function moveToSavings(amount: number, fromId: string, savingsId: string | null): Promise<void> {
+  await db.transaction('rw', db.accounts, db.txns, db.planned, async () => {
+    let to = savingsId
+    if (!to) {
+      const account = stamp({ name: 'Savings', type: 'savings', currency: 'PHP', openingBalance: 0 }) as Account
+      await db.accounts.add(account)
+      to = account.id
+    }
+    await addTxn({ date: today(), type: 'transfer', amount, currency: 'PHP', accountId: fromId, toAccountId: to, note: 'Savings' })
+  })
 }

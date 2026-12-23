@@ -3,7 +3,8 @@ import { addTxn, deleteTxn, updateTxn } from '../actions'
 import { toast } from '../lib/toast'
 import type { Data } from '../useData'
 import { today } from '../lib/dates'
-import { fromMinor, toMinor } from '../lib/money'
+import { formatMoney, fromMinor, toBase, toMinor } from '../lib/money'
+import { drawsFrom } from '../lib/envelopes'
 import type { Txn, TxnType } from '../lib/types'
 import { Button, Field, inputCls, Notice, Segmented, Sheet } from './ui'
 import { CatIcon } from './icons'
@@ -31,11 +32,12 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
   const [note, setNote] = useState('')
   const [rate, setRate] = useState('')
   const [error, setError] = useState('')
+  const [useSavings, setUseSavings] = useState(false)
 
   useEffect(() => {
     if (!open) return
     const last = localStorage.getItem(LAST_ACCOUNT)
-    const fallback = accounts.find((a) => a.id === last)?.id ?? accounts[0]?.id ?? ''
+    const fallback = (accounts.find((a) => a.id === last && a.type !== 'savings') ?? accounts.find((a) => a.type !== 'savings') ?? accounts[0])?.id ?? ''
     if (editing) {
       setType(editing.type); setAmount(String(fromMinor(editing.amount))); setCategoryId(editing.categoryId)
       setAccountId(editing.accountId); setToAccountId(editing.toAccountId ?? ''); setToAmount(editing.toAmount ? String(fromMinor(editing.toAmount)) : '')
@@ -45,7 +47,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
       setAccountId(preset?.accountId ?? fallback); setToAccountId(preset?.toAccountId ?? ''); setToAmount('')
       setDate(today()); setNote(preset?.note ?? ''); setRate('')
     }
-    setError('')
+    setError(''); setUseSavings(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
@@ -57,6 +59,14 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
   const foreign = account && account.currency !== 'PHP' && type !== 'transfer'
   const cats = useMemo(() => data.categories.filter((c) => (type === 'income' ? c.group === 'income' : c.group !== 'income')), [data.categories, type])
 
+  // Savings are protected: taking money out needs a clear yes.
+  const outOfSavings = !editing && account?.type === 'savings' && (type === 'expense' || (type === 'transfer' && toAccount?.type !== 'savings'))
+  const envelope = type === 'expense' && account?.type !== 'savings' ? data.envelopes.find((e) => e.category.id === categoryId) : undefined
+  // Undo the entry being edited, so its own amount isn't counted twice.
+  const before = envelope ? envelope.left + (editing && editing.categoryId === categoryId && drawsFrom(envelope.category.envelope!, editing, data.today) ? toBase(editing.amount, editing.currency, editing.fxRateToPhp ?? data.rates[editing.currency]) : 0) : 0
+  const after = before - (account ? toBase(toMinor(amount || '0'), account.currency, foreign ? Number(rate) || data.rates[account.currency] : undefined) : 0)
+  const m = (v: number) => formatMoney(v, 'PHP', { hide: data.settings.hideBalances })
+
   async function save(e: React.FormEvent) {
     e.preventDefault()
     const minor = toMinor(amount)
@@ -65,6 +75,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
     if (!account) return setError('Add an account first.')
     if (type === 'transfer' && (!toAccount || toAccount.id === account.id)) return setError('Pick a different account to move money to.')
     if (type !== 'transfer' && !categoryId) return setError('Pick a category.')
+    if (outOfSavings && !useSavings) return setError('This money is in savings. Pick another account, or tick the box to use your savings.')
     const fx = foreign ? Number(rate) || data.rates[account.currency] : undefined
     const row = {
       date, type, amount: minor, currency: account.currency, accountId: account.id,
@@ -111,6 +122,17 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
             </div>
           )}
 
+          {type === 'expense' && data.categories.find((c) => c.id === categoryId)?.group === 'savings' && (
+            <Notice>Saving this money? Use Move and pick a savings account, so it stays in your total. Spent takes it out.</Notice>
+          )}
+          {envelope && (
+            <Notice tone={after < 0 && after < before ? 'warning' : 'neutral'}>
+              {after < 0 && after < before
+                ? <>{envelope.category.name} envelope has {m(Math.max(0, before))}. The other {m(before > 0 ? -after : before - after)} will come from money you haven't set aside.</>
+                : <>{envelope.category.name} envelope: {m(before)} now{after !== before && <>, {m(after)} after this</>}.</>}
+            </Notice>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             <Field label={type === 'transfer' ? 'From' : type === 'income' ? 'Into' : 'From'}>
               <select className={inputCls} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
@@ -151,6 +173,12 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
           </Field>
           {account && (type === 'expense' || type === 'transfer') && toMinor(amount) > (data.balances[account.id] ?? 0) - (editing && editing.accountId === account.id ? -editing.amount : 0) && (
             <Notice tone="warning">This is more than {account.name} has right now. Check the account, or save anyway.</Notice>
+          )}
+          {outOfSavings && (
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-amber-50 px-3.5 py-3 text-[13px] leading-relaxed text-amber-900 ring-1 ring-amber-200/60">
+              <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-zinc-900" checked={useSavings} onChange={(e) => { setUseSavings(e.target.checked); setError('') }} />
+              <span><b>This is your savings.</b> It is meant to stay untouched. Tick this only if you really need to use it.</span>
+            </label>
           )}
           {error && <Notice tone="error">{error}</Notice>}
           <div className="flex gap-2">

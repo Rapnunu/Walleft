@@ -43,12 +43,12 @@ export function Settings({ data }: { data: Data }) {
       <div className="space-y-4 md:space-y-5">
         <AccountCard />
         <Card>
-          <CardHeader title="Safe to spend" subtitle="How your daily limit is worked out" />
+          <CardHeader title="Daily limit" subtitle="How the most you can spend today is worked out" />
           <Row title="Period" hint="Split money until your next income, or by calendar week.">
             <Segmented className="w-56" value={s.periodMode} onChange={(v) => saveSettings({ periodMode: v })} options={[{ value: 'income', label: 'To next income' }, { value: 'weekly', label: 'Weekly' }]} />
           </Row>
           <div className="border-t border-zinc-100 py-3.5">
-            <Field label="Buffer: money that always stays untouched" hint={autoBuffer !== null ? `Automatic: ₱${fromMinor(autoBuffer).toLocaleString()}, which is 7 days of your average spending on needs. Type an amount to set your own.` : 'Your own amount. Clear it to go back to automatic.'}>
+            <Field label="Buffer: money that always stays untouched" hint={autoBuffer !== null ? `Automatic: ₱${fromMinor(autoBuffer).toLocaleString()}, which is 7 days of your average spending on needs that have no envelope. Type an amount to set your own.` : 'Your own amount. Clear it to go back to automatic.'}>
               <input inputMode="decimal" className={`${inputCls} md:max-w-xs`} placeholder="Automatic" value={buffer}
                 onChange={(e) => setBuffer(e.target.value.replace(/[^0-9.]/g, ''))}
                 onBlur={() => saveSettings({ bufferOverride: buffer.trim() ? toMinor(buffer) : null })} />

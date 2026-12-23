@@ -4,7 +4,7 @@ import { db, saveSettings, seedCategories, stamp } from '../db'
 import { addDays, today } from '../lib/dates'
 import { toMinor } from '../lib/money'
 import type { Account, AccountType, Planned, Repeat } from '../lib/types'
-import { ArrowLeft, ArrowRight, CalendarDays, Gauge, Plus, ShieldCheck, Upload } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, Gauge, Mail, Plus, ShieldCheck, Upload } from 'lucide-react'
 import { cloudConfigured } from '../cloud/neon'
 import { startDemo } from '../lib/demo'
 import { Button, Card, Field, Notice, Segmented, inputCls } from '../components/ui'
@@ -57,7 +57,8 @@ export function Onboarding({ onSignIn }: { onSignIn?: () => void }) {
         <div className="hidden md:block">
           <h1 className="text-4xl font-semibold leading-tight tracking-tight">Know what you can spend today, and what next week looks like.</h1>
           <ul className="mt-8 space-y-4 text-[15px] text-zinc-600">
-            <li className="flex gap-3"><Gauge className="mt-0.5 h-5 w-5 shrink-0 text-zinc-900" strokeWidth={1.75} />A daily safe-to-spend number that keeps a buffer for your needs.</li>
+            <li className="flex gap-3"><Gauge className="mt-0.5 h-5 w-5 shrink-0 text-zinc-900" strokeWidth={1.75} />The most you can spend today, with savings and a buffer for needs kept out of it.</li>
+            <li className="flex gap-3"><Mail className="mt-0.5 h-5 w-5 shrink-0 text-zinc-900" strokeWidth={1.75} />Envelopes that hold money for bills, medical, transport and more.</li>
             <li className="flex gap-3"><CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-zinc-900" strokeWidth={1.75} />Plan allowance, salary and bills, and see your balance weeks ahead.</li>
             <li className="flex gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-zinc-900" strokeWidth={1.75} />Your data stays on this device. No bank logins, no OTPs.</li>
           </ul>
