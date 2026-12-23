@@ -53,7 +53,7 @@ Transfers between accounts are never income or spending. A credit card works as 
 - The steps under "How this is worked out" always add up to the number shown.
 - Savings are never suggested for everyday spending.
 - Every calculation fix comes with a test. See `reliability.test.ts` and `reallife.test.ts`.
-- Keep the minimalist design and the simple navigation.
+- Keep the current design (black panel, white cards, category icons) and the simple navigation. Advice is plain text, not a coloured box.
 
 ## 30-day test
 

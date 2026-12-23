@@ -20,7 +20,7 @@ export function ForecastChart({ days, buffer, hide, today }: { days: ForecastDay
   const x = (i: number) => L + (i / Math.max(1, days.length - 1)) * (W - L - R)
   const y = (v: number) => T + (1 - (v - min) / span) * (H - T - B)
   const line = (key: 'balance' | 'hopeful') => days.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(d[key]).toFixed(1)}`).join('')
-  const area = `${line('balance')}L${x(days.length - 1)} ${H - B}L${x(0)} ${H - B}Z`
+  const area = `${line('balance')}L${x(days.length - 1)} ${y(0)}L${x(0)} ${y(0)}Z`
   const hasHope = days.some((d) => d.hopeful !== d.balance)
   const low = days.reduce((m, d) => (d.balance < m.balance ? d : m), days[0])
   const shown = active !== null ? days[active] : null

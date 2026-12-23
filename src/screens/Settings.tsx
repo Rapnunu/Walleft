@@ -14,9 +14,10 @@ import { AccountCard, useAccount } from '../components/AccountSheets'
 import { eraseDevice, syncNow } from '../cloud/account'
 import { exitDemo, isDemo, startDemo } from '../lib/demo'
 
-function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+/** `stack` puts a wide control under its label on phones. */
+function Row({ title, hint, stack, children }: { title: string; hint?: string; stack?: boolean; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-t border-zinc-100 py-3.5 first:border-t-0 first:pt-0">
+    <div className={`flex justify-between border-t border-zinc-100 py-3.5 first:border-t-0 first:pt-0 ${stack ? 'flex-col gap-2 sm:flex-row sm:items-center sm:gap-4' : 'items-center gap-4'}`}>
       <div className="min-w-0"><p className="text-sm font-medium">{title}</p>{hint && <p className="mt-0.5 text-[13px] text-zinc-500">{hint}</p>}</div>
       <div className="shrink-0">{children}</div>
     </div>
@@ -44,7 +45,7 @@ export function Settings({ data }: { data: Data }) {
         <AccountCard />
         <Card>
           <CardHeader title="Daily limit" subtitle="How the most you can spend today is worked out" />
-          <Row title="Period" hint="Split money until your next income, or by calendar week.">
+          <Row stack title="Period" hint="Split money until your next income, or by calendar week.">
             <Segmented className="w-56" value={s.periodMode} onChange={(v) => saveSettings({ periodMode: v })} options={[{ value: 'income', label: 'To next income' }, { value: 'weekly', label: 'Weekly' }]} />
           </Row>
           <div className="border-t border-zinc-100 py-3.5">

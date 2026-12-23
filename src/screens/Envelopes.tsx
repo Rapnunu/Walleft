@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Lock, Plus } from 'lucide-react'
+import { ArrowRight, Plus } from 'lucide-react'
 import { closeEnvelope, moveMoney, moveToSavings, setAside } from '../actions'
 import { db, stamp } from '../db'
 import { useOnce } from '../lib/useOnce'
@@ -67,8 +67,7 @@ export function Envelopes({ data, onAdd }: { data: Data; onAdd: (preset: AddPres
         </Card>
 
         <Card className="self-start lg:col-span-2">
-          <CardHeader title="Savings" subtitle="Kept out of your daily limit"
-            action={<span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><Lock className="h-4 w-4" aria-hidden="true" /></span>} />
+          <CardHeader title="Savings" subtitle="Kept out of your daily limit" />
           <Money value={data.savings} hide={hide} animate className="block text-2xl font-semibold tracking-tight" />
           {savings.length > 0 ? (
             <ul className="mt-3 divide-y divide-zinc-100">
@@ -82,7 +81,7 @@ export function Envelopes({ data, onAdd }: { data: Data; onAdd: (preset: AddPres
             </ul>
           ) : <p className="mt-2 text-sm text-zinc-500">No savings account yet. Your first move creates one.</p>}
           {data.savings > 0 && <Advice data={data} />}
-          <div className="mt-3 flex gap-2">
+          <div className="mt-4 flex gap-2">
             <Button className="flex-1" onClick={() => setSave(true)}>Add to savings</Button>
             {data.savings > 0 && <Button kind="outline" className="flex-1" onClick={useSome}>Use some</Button>}
           </div>
@@ -104,12 +103,12 @@ function Advice({ data }: { data: Data }) {
     ? `At most 10% of your savings a month, always leaving ${m(advice.cushion)}, about a month of your spending, for emergencies.`
     : 'At most 10% of your savings a month. Once you have two weeks of entries, Walleft also keeps a month of your spending untouched.'
   return (
-    <div className="mt-2 rounded-xl bg-emerald-50 px-3.5 py-3 text-[13px] leading-relaxed text-emerald-900">
+    <div className="mt-1 border-t border-zinc-100 pt-3.5 text-[13px] leading-relaxed">
       <p className="font-medium">
         {advice.left > 0 ? <>If you need it, use up to <span className="num font-semibold">{m(advice.left)}</span> this month</>
           : advice.limit > 0 ? "You've used what we recommend for this month" : 'Best to leave your savings alone for now'}
       </p>
-      <p className="mt-1 text-emerald-800">{why}{advice.used > 0 && ` You took out ${m(advice.used)} this month.`}</p>
+      <p className="mt-0.5 text-zinc-500">{why}{advice.used > 0 && ` You took out ${m(advice.used)} this month.`}</p>
     </div>
   )
 }

@@ -122,7 +122,7 @@ function Tile({ title, value, note }: { title: string; value: React.ReactNode; n
   return (
     <section className="rounded-2xl border border-zinc-200/80 bg-white p-4 md:p-5">
       <p className="text-[13px] text-zinc-500">{title}</p>
-      <p className="num mt-1.5 text-xl font-semibold tracking-tight md:text-2xl">{value}</p>
+      <p className="num mt-1.5 whitespace-nowrap text-lg min-[380px]:text-xl font-semibold tracking-tight md:text-2xl">{value}</p>
       {note && <p className="mt-1 text-xs text-zinc-500">{note}</p>}
     </section>
   )
