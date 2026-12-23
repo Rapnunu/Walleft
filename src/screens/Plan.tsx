@@ -1,7 +1,8 @@
 import { Plus, Repeat } from 'lucide-react'
 import type { Data } from '../useData'
 import { label } from '../lib/dates'
-import { forecast } from '../lib/forecast'
+import { isAwaited } from '../lib/forecast'
+import { formatMoney } from '../lib/money'
 import type { Occurrence } from '../lib/schedule'
 import type { Planned } from '../lib/types'
 import { Button, Card, CardHeader, Empty, Money, PageHeader } from '../components/ui'
@@ -15,18 +16,18 @@ function Badge({ tone, children }: { tone: 'red' | 'zinc' | 'green'; children: R
 
 export function Plan({ data, onAdd, onOccurrence, onEdit }: { data: Data; onAdd: () => void; onOccurrence: (o: Occurrence) => void; onEdit: (p: Planned) => void }) {
   const hide = data.settings.hideBalances
-  const fc = forecast(data.total, data.plannedAndFuture, data.rates, data.today, 30)
+  const fc = data.outlook(30)
   const rows = fc.days.filter((d) => d.items.length > 0)
   const cat = (id?: string) => data.categories.find((c) => c.id === id)
   const fallback = (p: Planned) => ({ name: '', group: p.type === 'income' ? 'income' as const : 'need' as const })
 
   return (
     <div>
-      <PageHeader title="Plan" subtitle="Income and bills you expect, and your balance after each"
+      <PageHeader title="Plan" subtitle="Income and bills you expect, and your everyday money after each"
         action={<Button onClick={onAdd}><Plus className="h-4 w-4" strokeWidth={2.5} /><span className="hidden sm:inline">Plan income or bill</span><span className="sm:hidden">Add</span></Button>} />
       <div className="grid gap-4 lg:grid-cols-5 lg:gap-5">
         <Card className="lg:col-span-3">
-          <CardHeader title="Next 30 days" />
+          <CardHeader title="Next 30 days" subtitle={`Balances leave out savings and include about ${formatMoney(data.usual ?? data.safe.dailyLimit, 'PHP', { hide })} a day of spending`} />
           {rows.length === 0 ? <Empty>No income or bills planned yet.</Empty> : (
             <ol className="relative">
               {rows.map((d, idx) => (
@@ -49,6 +50,7 @@ export function Plan({ data, onAdd, onOccurrence, onEdit }: { data: Data; onAdd:
                             <span className="min-w-0 flex-1 truncate text-sm font-medium">
                               {o.planned.name}
                               {o.overdue && <Badge tone="red">Overdue</Badge>}
+                              {!o.overdue && isAwaited(o, data.today) && <Badge tone="zinc">Not received yet</Badge>}
                               {logged && <Badge tone="green">Logged</Badge>}
                               {o.planned.certainty === 'maybe' && <Badge tone="zinc">Maybe</Badge>}
                             </span>

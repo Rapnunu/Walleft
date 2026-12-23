@@ -13,7 +13,7 @@ export function rateOf(rates: Rates, currency: string): number | undefined {
 }
 
 /**
- * Balance of each account in its own currency (minor units). Income and expenses dated
+ * Balance of each account in its own currency (minor units). Entries dated
  * after `asOf` are left out; the forecast picks them up on their date instead.
  */
 export function accountBalances(accounts: Account[], txns: Txn[], asOf?: Day): Record<string, number> {
@@ -21,7 +21,7 @@ export function accountBalances(accounts: Account[], txns: Txn[], asOf?: Day): R
   for (const a of accounts) if (!a.deleted) bal[a.id] = a.openingBalance
   for (const t of txns) {
     if (t.deleted) continue
-    if (asOf && t.type !== 'transfer' && t.date > asOf) continue
+    if (asOf && t.date > asOf) continue
     if (t.type === 'income') bal[t.accountId] = (bal[t.accountId] ?? 0) + t.amount
     else if (t.type === 'expense') bal[t.accountId] = (bal[t.accountId] ?? 0) - t.amount
     else if (t.type === 'transfer') {
@@ -47,46 +47,50 @@ export function txnBase(t: Txn, rates: Rates): number {
 }
 
 /**
- * Buffer: 7 days of average spending on needs over the last 30 days.
+ * Buffer: 7 days of average spending on needs over the last 30 days, or since the first entry.
  * Falls back to ₱500 until there are 14 days of history.
  * Needs with their own envelope are left out, because that money is already set aside.
  */
 export function autoBuffer(txns: Txn[], categories: Category[], rates: Rates, today: Day): number {
   const live = txns.filter((t) => !t.deleted)
-  if (!hasHistory(live, today)) return DEFAULT_BUFFER
+  const span = historyDays(live, today)
+  if (span === null) return DEFAULT_BUFFER
   const needs = new Set(categories.filter((c) => c.group === 'need' && !c.envelope).map((c) => c.id))
   const from = addDays(today, -30)
   let spent = 0
   for (const t of live) {
-    if (t.type === 'expense' && t.date > from && t.date <= today && t.categoryId && needs.has(t.categoryId)) {
+    if (t.type === 'expense' && t.date >= from && t.date < today && t.categoryId && needs.has(t.categoryId)) {
       spent += txnBase(t, rates)
     }
   }
   // Whole pesos: a buffer of ₱1,791 reads better than ₱1,791.77.
-  return Math.round((spent / 30) * 7 / 100) * 100
+  return Math.round((spent / span) * 7 / 100) * 100
 }
 
-/** True once entries go back at least 14 days. */
-function hasHistory(txns: Txn[], today: Day): boolean {
-  return txns.some((t) => !t.deleted && diffDays(today, t.date) >= 14)
+/** Full days of entries to average over, up to 30, or null until they go back at least 14 days. */
+function historyDays(txns: Txn[], today: Day): number | null {
+  let days = 0
+  for (const t of txns) if (!t.deleted) days = Math.max(days, diffDays(today, t.date))
+  return days >= 14 ? Math.min(30, days) : null
 }
 
 /** Average unplanned spending per day over the last 30 days before today, or null without enough history. */
 export function usualDaily(txns: Txn[], rates: Rates, today: Day): number | null {
-  if (!hasHistory(txns, today)) return null
+  const span = historyDays(txns, today)
+  if (span === null) return null
   const from = addDays(today, -30)
   let spent = 0
   for (const t of txns) {
     if (!t.deleted && t.type === 'expense' && !t.adjustment && !t.plannedId && t.date >= from && t.date < today) spent += txnBase(t, rates)
   }
-  return spent > 0 ? Math.round(spent / 30) : null
+  return spent > 0 ? Math.round(spent / span) : null
 }
 
 export interface ForecastDay {
   date: Day
-  /** Projected total at the end of the day (cautious: sure + likely income). */
+  /** Projected balance at the end of the day (cautious: sure + likely income that isn't late). */
   balance: number
-  /** Projected total counting "maybe" income too. */
+  /** The same, counting "maybe" income and income that is due but not received yet. */
   hopeful: number
   items: Occurrence[]
 }
@@ -101,18 +105,44 @@ function occBase(o: Occurrence, rates: Rates): number {
   return o.planned.type === 'income' ? v : -v
 }
 
-/** Future-dated income and expenses, shaped like one-off planned items for the forecast. */
-export function futureAsPlanned(txns: Txn[], today: Day): Planned[] {
-  return txns
-    .filter((t) => !t.deleted && t.type !== 'transfer' && t.date > today)
-    .map((t) => ({
-      id: `txn:${t.id}`, createdAt: t.createdAt, updatedAt: t.updatedAt, name: t.note || 'Entry', type: t.type as 'income' | 'expense',
-      amount: t.amount, currency: t.currency, accountId: t.accountId, categoryId: t.categoryId, startDate: t.date,
-      repeat: 'none' as const, certainty: 'sure' as const, handled: [],
-    }))
+const MOVE = 'txn:move:'
+
+/**
+ * Future-dated entries, shaped like one-off planned items for the forecast. A move into or
+ * out of savings changes everyday money, so it is included; other moves change nothing.
+ */
+export function futureAsPlanned(txns: Txn[], today: Day, accounts: Account[] = []): Planned[] {
+  const byId = new Map(accounts.map((a) => [a.id, a]))
+  const isSavings = (id?: string) => !!id && byId.get(id)?.type === 'savings'
+  const out: Planned[] = []
+  for (const t of txns) {
+    if (t.deleted || t.date <= today) continue
+    const row = { createdAt: t.createdAt, updatedAt: t.updatedAt, startDate: t.date, repeat: 'none' as const, certainty: 'sure' as const, handled: [] }
+    if (t.type !== 'transfer') {
+      out.push({ ...row, id: `txn:${t.id}`, name: t.note || 'Entry', type: t.type, amount: t.amount, currency: t.currency, accountId: t.accountId, categoryId: t.categoryId })
+    } else if (!isSavings(t.accountId) && isSavings(t.toAccountId)) {
+      out.push({ ...row, id: MOVE + t.id, name: t.note || 'To savings', type: 'expense', amount: t.amount, currency: t.currency, accountId: t.accountId })
+    } else if (isSavings(t.accountId) && t.toAccountId && !isSavings(t.toAccountId)) {
+      out.push({ ...row, id: MOVE + t.id, name: t.note || 'From savings', type: 'income', amount: t.toAmount ?? t.amount, currency: byId.get(t.toAccountId)?.currency ?? t.currency, accountId: t.toAccountId })
+    }
+  }
+  return out
 }
 
-export function forecast(now: number, planned: Planned[], rates: Rates, today: Day, horizon: number): Forecast {
+/** Income that is due today or late. It isn't money yet, so it waits until it is marked as received. */
+export const isAwaited = (o: Occurrence, today: Day): boolean => o.planned.type === 'income' && o.date <= today
+
+export interface ForecastOptions {
+  /** Everyday spending to expect each day, on top of planned items. */
+  daily?: number
+  /** Already spent today, so today isn't counted twice. */
+  spentToday?: number
+  /** Accounts whose planned items change the balance. Others are listed but not counted. */
+  accountIds?: ReadonlySet<string>
+}
+
+export function forecast(now: number, planned: Planned[], rates: Rates, today: Day, horizon: number, opts: ForecastOptions = {}): Forecast {
+  const { daily = 0, spentToday = 0, accountIds } = opts
   const end = addDays(today, horizon - 1)
   const occ = upcoming(planned, today, end)
   const days: ForecastDay[] = []
@@ -121,10 +151,14 @@ export function forecast(now: number, planned: Planned[], rates: Rates, today: D
   for (let i = 0; i < horizon; i++) {
     const date = addDays(today, i)
     const items = occ.filter((o) => (o.overdue ? i === 0 : o.date === date))
+    const spend = i === 0 ? Math.max(0, daily - spentToday) : daily
+    bal -= spend
+    hope -= spend
     for (const o of items) {
+      if (accountIds && !accountIds.has(o.planned.accountId)) continue
       const v = occBase(o, rates)
       hope += v
-      if (!(o.planned.type === 'income' && o.planned.certainty === 'maybe')) bal += v
+      if (!(o.planned.type === 'income' && (o.planned.certainty === 'maybe' || isAwaited(o, today)))) bal += v
     }
     days.push({ date, balance: bal, hopeful: hope, items })
   }
@@ -140,20 +174,22 @@ export interface SafeToSpend {
   spentToday: number
   /** Unplanned spending today that envelopes covered. */
   spentFromEnvelopes: number
-  /** Days from today until the period ends (next income or end of week). */
+  /** Days from today until the period ends (next income, end of week, or 30 days ahead with no income planned). */
   days: number
   periodEnd: Day
   nextIncome: Occurrence | null
   buffer: number
   lowest: { balance: number; date: Day }
-  /** If the projected balance falls below the buffer, by how much and when. */
-  shortfall: { amount: number; date: Day; belowZero: boolean } | null
+  /** If money outside envelopes falls below the buffer, by how much and when. */
+  shortfall: { amount: number; date: Day; belowZero: boolean; /** Envelopes hold enough to cover it. */ inEnvelopes: boolean } | null
   /** Limit for tomorrow if today's spending stays as it is. */
   tomorrowLimit: number | null
   /** True when the limit was held near usual spending instead of using up everything. */
   capped: boolean
-  /** Left over at the end of the period even after spending the full limit every day. */
+  /** Spare money: not needed in the next 30 days even after spending the full limit every day. */
   extra: number
+  /** Set when a day after the period holds the limit down, such as rent the next income can't cover. */
+  ahead: { date: Day; days: number; spendable: number } | null
   /** How the limit was worked out, as of the start of today. */
   parts: { everyday: number; envelopes: number; bills: number; spendable: number }
 }
@@ -180,12 +216,13 @@ function spentFromFree(txns: Txn[], rates: Rates, day: Day, envelopes: EnvelopeB
   return free
 }
 
-const REPEAT_DAYS: Record<Planned['repeat'], number | null> = { none: null, weekly: 7, biweekly: 14, semimonthly: 15, monthly: 30 }
+/** Today and the next 30 days: long enough to include every monthly bill once. */
+const LOOK_AHEAD = 31
 
 /** Room above usual spending, so an ordinary busy day still fits. */
 const USUAL_ROOM = 1.5
 
-const floorPeso = (v: number) => Math.max(0, Math.floor(v / 100) * 100)
+const floorPeso = (v: number) => (v === Infinity ? v : Math.max(0, Math.floor(v / 100) * 100))
 
 export function safeToSpend(args: {
   now: number
@@ -201,12 +238,11 @@ export function safeToSpend(args: {
   const { now, txns, planned, rates, today, buffer, periodMode, envelopes = {} } = args
   const spentAll = spentOn(txns, rates, today)
   const spentToday = spentFromFree(txns, rates, today, envelopes)
-  // Start of today: add back today's unplanned spending so the limit doesn't shrink as you spend.
-  const fc = forecast(now + spentAll, planned, rates, today, 62)
+  const fc = forecast(now, planned, rates, today, 62)
 
   let nextIncome: Occurrence | null = null
   for (const d of fc.days.slice(1)) {
-    const inc = d.items.find((o) => o.planned.type === 'income' && o.planned.certainty !== 'maybe')
+    const inc = d.items.find((o) => o.planned.type === 'income' && o.planned.certainty !== 'maybe' && !o.planned.id.startsWith(MOVE))
     if (inc) {
       nextIncome = inc
       break
@@ -214,64 +250,70 @@ export function safeToSpend(args: {
   }
 
   let periodEnd: Day
-  if (periodMode === 'weekly' || !nextIncome) {
+  if (periodMode === 'weekly') {
     // Through Sunday of this week.
     const wd = weekday(today)
     periodEnd = addDays(today, wd === 0 ? 0 : 7 - wd)
   } else {
-    periodEnd = addDays(nextIncome.date, -1)
+    periodEnd = nextIncome ? addDays(nextIncome.date, -1) : addDays(today, LOOK_AHEAD - 1)
   }
   const days = Math.max(1, diffDays(periodEnd, today) + 1)
 
   // Free money each day: the balance minus what envelopes hold. A planned bill is paid
-  // from its envelope first, so money set aside for it is not taken off twice.
+  // from its envelope first, so money set aside for it is not taken off twice. Today's
+  // spending is added back, so the limit doesn't shrink as you spend.
   const held: EnvelopeBalances = { ...envelopes }
   const freeStart = now + spentToday - heldIn(envelopes)
-  let lowest = { balance: Infinity, date: today }
-  for (const d of fc.days.slice(0, days)) {
+  const free = fc.days.slice(0, Math.max(days, LOOK_AHEAD)).map((d) => {
     for (const o of d.items) {
       const id = o.planned.categoryId
       if (o.planned.type === 'expense' && id && id in held) held[id] += occBase(o, rates)
     }
-    const free = d.balance - spentAll + spentToday - heldIn(held)
-    if (free < lowest.balance) lowest = { balance: free, date: d.date }
+    return { date: d.date, balance: d.balance + spentToday - heldIn(held), total: d.balance }
+  })
+  const lowest = free.slice(0, days).reduce((low, d) => (d.balance < low.balance ? d : low))
+  const spendable = lowest.balance - buffer
+
+  // The most that can be spent every day, from the day `from` on, without going under the
+  // buffer: before the next income, and on every later day that is in view. The later days
+  // matter when an income is small, or a big bill comes right after it.
+  const perDay = (from: number, spent: number) => {
+    const inPeriod = days > from ? (spendable - spent) / (days - from) : Infinity
+    let later = Infinity
+    let at = -1
+    for (let i = days; i < free.length; i++) {
+      const v = (free[i].balance - buffer - spent) / (i + 1 - from)
+      if (v < later) { later = v; at = i }
+    }
+    return { inPeriod: floorPeso(inPeriod), later: floorPeso(later), at }
   }
 
-  const spendable = lowest.balance - buffer
-  // A payday that is close must not turn into "spend it all": hold the limit near usual
-  // spending, or near what the income gives per day while there is no history yet.
+  const even = perDay(0, 0)
+  // Even with plenty of money, hold the limit near usual spending.
   const usual = usualDaily(txns, rates, today)
-  const every = nextIncome ? REPEAT_DAYS[nextIncome.planned.repeat] : null
-  const cap = usual !== null ? usual * USUAL_ROOM
-    : every ? Math.max(0, occBase(nextIncome!, rates)) / every
-    : nextIncome ? Infinity : spendable / 7
-  const even = floorPeso(spendable / days)
-  const dailyLimit = Math.min(even, floorPeso(cap))
+  const cap = usual !== null ? floorPeso(usual * USUAL_ROOM) : Infinity
+  const affordable = Math.min(even.inPeriod, even.later)
+  const dailyLimit = Math.min(affordable, cap)
   const leftToday = dailyLimit - spentToday
-  const capped = dailyLimit < even
-  const extra = capped ? floorPeso(spendable - Math.max(dailyLimit, spentToday) - dailyLimit * (days - 1)) : 0
+  const capped = dailyLimit < affordable
+  const ahead = !capped && even.later < even.inPeriod ? { date: free[even.at].date, days: even.at + 1, spendable: Math.max(0, free[even.at].balance - buffer) } : null
+  const spare = Math.min(...free.map((d, i) => d.balance - buffer - Math.max(dailyLimit, spentToday) - dailyLimit * i))
+  const extra = capped ? floorPeso(spare) : 0
 
   let shortfall: SafeToSpend['shortfall'] = null
-  // Look at the period and the following week for dips below the buffer.
-  const horizon = fc.days.slice(0, Math.max(days, 14))
-  for (const d of horizon) {
-    const after = d.balance - spentAll
-    if (after < buffer) {
-      let low = after
-      let lowDate = d.date
-      for (const e of horizon) if (e.date >= d.date && e.balance - spentAll < low) {
-        low = e.balance - spentAll
-        lowDate = e.date
-      }
-      shortfall = low < 0 ? { amount: -low, date: lowDate, belowZero: true } : { amount: buffer - low, date: lowDate, belowZero: false }
-      break
-    }
+  const dip = free.findIndex((d) => d.balance - spentToday < buffer)
+  if (dip >= 0) {
+    const d = free.slice(dip).reduce((low, e) => (e.balance < low.balance ? e : low))
+    const low = d.balance - spentToday
+    const inEnvelopes = d.total >= buffer
+    shortfall = low < 0 ? { amount: -low, date: d.date, belowZero: true, inEnvelopes } : { amount: buffer - low, date: d.date, belowZero: false, inEnvelopes }
   }
 
-  const tomorrowLimit = days > 1 ? Math.min(floorPeso(cap), floorPeso((spendable - spentToday) / (days - 1))) : null
+  const next = perDay(1, spentToday)
+  const tomorrowLimit = days > 1 ? Math.min(cap, next.inPeriod, next.later) : null
 
   return {
-    dailyLimit, leftToday, spentToday, spentFromEnvelopes: spentAll - spentToday, days, periodEnd, nextIncome, buffer, lowest, shortfall, tomorrowLimit, capped, extra,
+    dailyLimit, leftToday, spentToday, spentFromEnvelopes: spentAll - spentToday, days, periodEnd, nextIncome, buffer, lowest: { balance: lowest.balance, date: lowest.date }, shortfall, tomorrowLimit, capped, extra, ahead,
     parts: { everyday: now + spentToday, envelopes: heldIn(envelopes), bills: Math.max(0, freeStart - lowest.balance), spendable: Math.max(0, spendable) },
   }
 }
@@ -306,8 +348,15 @@ export function moneyToday(args: {
   const buffer = bufferOverride ?? autoBuffer(txns, categories, rates, today)
   const safe = safeToSpend({ now: spend.now, txns, planned: spend.planned, rates, today, buffer, periodMode, envelopes: left })
   const inEnvelopes = heldIn(left)
+  /** What to expect a normal day to cost. Until there is history, assume the limit is used up. */
+  const perDay = usualDaily(txns, rates, today)
+  const usual = perDay === null ? null : Math.round(perDay / 100) * 100
   return {
-    safe, buffer, envelopes, everyday: spend.now, inEnvelopes,
+    safe, buffer, envelopes, usual,
+    /** Everyday money ahead, with planned items and everyday spending. Savings are left out. */
+    outlook: (horizon: number) => forecast(spend.now, args.planned, rates, today, horizon, {
+      daily: usual ?? safe.dailyLimit, spentToday: spentOn(txns, rates, today), accountIds: new Set(everydayAccounts(accounts).map((a) => a.id)),
+    }), everyday: spend.now, inEnvelopes,
     /** Everyday money not in any envelope. Below zero when envelopes hold more than there is. */
     unassigned: spend.now - inEnvelopes,
     savings: totalInBase(accounts.filter((a) => a.type === 'savings'), balances, rates),

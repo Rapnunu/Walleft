@@ -33,7 +33,7 @@ export function ForecastChart({ days, buffer, hide, today }: { days: ForecastDay
         )}
         <p className="flex items-center gap-3 text-zinc-500">
           <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 rounded bg-zinc-900" />Balance</span>
-          {hasHope && <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 rounded bg-zinc-400" />With maybe income</span>}
+          {hasHope && <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 rounded bg-zinc-400" />With late or maybe income</span>}
           <span className="flex items-center gap-1.5"><span className="w-3 border-t-2 border-dashed border-amber-500" />Buffer</span>
         </p>
       </div>

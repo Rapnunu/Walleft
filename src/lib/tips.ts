@@ -1,7 +1,7 @@
 import { addDays, diffDays, label, type Day } from './dates'
 import { formatMoney, toBase } from './money'
-import { rateOf, type Rates, type SafeToSpend } from './forecast'
-import { upcoming } from './schedule'
+import { isAwaited, rateOf, type Rates, type SafeToSpend } from './forecast'
+import { upcoming, type Occurrence } from './schedule'
 import { budgets } from './insights'
 import type { EnvelopeStatus } from './envelopes'
 import type { Account, Category, Planned, Txn } from './types'
@@ -10,6 +10,7 @@ export type TipAction =
   | { kind: 'plan' }
   | { kind: 'dashboard' }
   | { kind: 'envelopes' }
+  | { kind: 'occurrence'; occurrence: Occurrence }
   | { kind: 'add'; preset: { type: 'expense' | 'transfer'; amount?: number; categoryId?: string; toAccountId?: string; accountId?: string; note?: string } }
   | { kind: 'plan-new'; preset: { name: string; amount: number; currency: string; accountId: string; categoryId?: string; repeat: Planned['repeat']; startDate: Day } }
 
@@ -17,7 +18,7 @@ export interface Tip {
   /** Stable key used for "Not now" and "Don't show this again". */
   key: string
   /** Type key, for "Don't show this again" on the whole kind of tip. */
-  kind: 'shortfall' | 'bill-short' | 'overspent' | 'envelope' | 'budget' | 'leftover' | 'recurring'
+  kind: 'late' | 'shortfall' | 'bill-short' | 'overspent' | 'envelope' | 'budget' | 'leftover' | 'recurring'
   text: string
   actionLabel: string
   action: TipAction
@@ -40,8 +41,31 @@ export function buildTips(args: {
   const tips: Tip[] = []
   const acct = (id: string) => accounts.find((a) => a.id === id)
 
+  // 0. Income is due but not recorded. It isn't counted, so say so and make it easy to fix.
+  const late = upcoming(planned, today, today).filter((o) => isAwaited(o, today) && o.planned.certainty !== 'maybe').at(-1)
+  if (late) {
+    const what = `${late.planned.name} (${formatMoney(late.planned.amount, late.planned.currency)})`
+    tips.push({
+      key: `late:${late.planned.id}:${late.date}`,
+      kind: 'late',
+      text: `${what} ${late.overdue ? `was due ${when(late.date, today)}` : 'is due today'}. It isn't counted until you mark it as received.`,
+      actionLabel: 'It arrived',
+      action: { kind: 'occurrence', occurrence: late },
+    })
+  }
+
   // 1. The forecast dips below the buffer or below zero.
-  if (safe.shortfall) {
+  if (safe.shortfall?.inEnvelopes) {
+    const s = safe.shortfall
+    // Envelopes that hold more than there is have their own tip below.
+    if (unassigned >= 0) tips.push({
+      key: `shortfall:${s.date}`,
+      kind: 'shortfall',
+      text: `Money outside your envelopes will ${s.belowZero ? `be ${formatMoney(s.amount)} short` : `dip ${formatMoney(s.amount)} below your buffer`} ${when(s.date, today)}. You could take some out of an envelope.`,
+      actionLabel: 'See envelopes',
+      action: { kind: 'envelopes' },
+    })
+  } else if (safe.shortfall) {
     const s = safe.shortfall
     const before = safe.nextIncome && safe.nextIncome.date > s.date ? diffDays(safe.nextIncome.date, s.date) : 0
     const on = when(s.date, today)
@@ -88,7 +112,7 @@ export function buildTips(args: {
       kind: 'overspent',
       text:
         safe.tomorrowLimit !== null
-          ? `You're ${formatMoney(over)} over today. Tomorrow's limit drops to ${formatMoney(safe.tomorrowLimit)}.`
+          ? `You're ${formatMoney(over)} over today. Tomorrow's limit ${safe.tomorrowLimit < safe.dailyLimit ? 'drops to' : 'is'} ${formatMoney(safe.tomorrowLimit)}.`
           : `You're ${formatMoney(over)} over today's limit.`,
       actionLabel: 'See plan',
       action: { kind: 'plan' },
@@ -179,7 +203,7 @@ export function buildTips(args: {
 
 function when(d: Day, today: Day): string {
   const l = label(d, today)
-  return l === 'Today' || l === 'Tomorrow' ? l.toLowerCase() : `on ${l}`
+  return l === 'Today' || l === 'Tomorrow' || l === 'Yesterday' ? l.toLowerCase() : `on ${l}`
 }
 
 function findRecurring(txns: Txn[], planned: Planned[], today: Day) {

@@ -40,7 +40,7 @@ Most budget apps tell you what you already spent. Walleft looks ahead. It adds u
 | **Envelopes** | Set money aside for bills, medical, transport, food and anything else. Spending in a category comes out of its envelope. |
 | **Protected savings** | Savings never count toward the daily limit. If you need some, Walleft recommends how much: at most 10% a month, always leaving a month of your usual spending. Going past that needs an extra yes. |
 | **Most you can spend today** | A daily limit that stretches your free money to your next income and stays near what you normally spend, even when payday is close. |
-| **Forecast** | Your balance 7, 14 or 30 days ahead, with planned income and bills. |
+| **Forecast** | Your everyday money 7, 14 or 30 days ahead, with planned income, bills and usual spending. |
 | **Accounts** | Cash, GCash, Maya, banks and savings, in pesos or other currencies with live exchange rates. |
 | **Plans** | Repeating income and bills: weekly, every 2 weeks, the 15th and 30th, or monthly. Mark income as sure, likely or maybe. |
 | **Dashboard** | Spending by day, needs vs wants vs savings, and monthly budgets by category. |
@@ -60,12 +60,18 @@ Most budget apps tell you what you already spent. Walleft looks ahead. It adds u
 
 ```
 free money    = cash, e-wallets and banks − envelopes − bills before your next income − buffer
-daily limit   = free money ÷ days until your next income, at most 1.5 × your usual day
+daily limit   = the lowest of
+                  free money ÷ days until your next income
+                  what you could spend every day for the next 30 days and still pay every planned bill
+                  1.5 × your usual day
 ```
 
-Savings accounts are left out completely. A planned bill is paid from its envelope first, so it is never taken off twice. Until there are two weeks of entries, the limit is held to what your income gives per day instead of your usual day.
+- **Income counts once you have it.** Allowance or salary that is due today or late waits until you mark it as received.
+- **It looks past payday.** If your next income can't cover the rent after it, some of today's money is held for it.
+- **Bills aren't taken off twice.** A planned bill is paid from its envelope first. Savings accounts are left out completely.
+- **The buffer** is a week of your usual spending on needs that have no envelope, or ₱500 until there are two weeks of entries.
 
-The buffer is a week of your usual spending on needs that have no envelope, worked out from your own history. Spending outside your envelopes lowers today's figure; anything you don't spend rolls into tomorrow.
+Spending outside your envelopes lowers today's figure; anything you don't spend rolls into the next days. The forecast covers the same everyday money, with planned income and bills and your usual spending.
 
 ## How it's built
 

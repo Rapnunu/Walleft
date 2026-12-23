@@ -1,7 +1,7 @@
 import { db, stamp } from './db'
 import { today } from './lib/dates'
 import { withAdded } from './lib/envelopes'
-import { findPlannedMatch, type Occurrence } from './lib/schedule'
+import { findPlannedMatch, rescheduled, type Occurrence } from './lib/schedule'
 import type { Account, Planned, Txn } from './lib/types'
 
 /** Add an entry. Returns the planned item it was matched to, if any. */
@@ -35,8 +35,13 @@ export async function deleteTxn(t: Txn): Promise<void> {
 }
 
 export async function savePlanned(p: Omit<Planned, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }): Promise<void> {
-  if (p.id) await db.planned.update(p.id, { ...p, updatedAt: Date.now() })
-  else {
+  if (p.id) {
+    const id = p.id
+    await db.transaction('rw', db.planned, async () => {
+      const before = await db.planned.get(id)
+      await db.planned.update(id, { ...p, handled: before ? rescheduled(before, p, today()) : p.handled, updatedAt: Date.now() })
+    })
+  } else {
     const { id: _omit, ...rest } = p
     void _omit
     await db.planned.add(stamp(rest) as Planned)

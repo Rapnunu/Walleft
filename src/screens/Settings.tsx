@@ -11,7 +11,7 @@ import type { Category, CategoryGroup } from '../lib/types'
 import { Button, Card, CardHeader, Field, inputCls, Notice, PageHeader, Segmented, Sheet, Toggle } from '../components/ui'
 import { CatIcon } from '../components/icons'
 import { AccountCard, useAccount } from '../components/AccountSheets'
-import { eraseDevice } from '../cloud/account'
+import { eraseDevice, syncNow } from '../cloud/account'
 import { exitDemo, isDemo, startDemo } from '../lib/demo'
 
 function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
@@ -118,8 +118,14 @@ export function Settings({ data }: { data: Data }) {
             e.target.value = ''
             if (!f) return
             if (f.size > 20_000_000) return setMsg('That file is too large to be a Walleft backup.')
-            if (!confirm('Restoring replaces everything in Walleft with the backup. Continue?')) return
-            try { await importJson(await f.text()); setMsg('Backup restored.') } catch (err) { setMsg((err as Error).message) }
+            if (!confirm(`Restoring replaces everything in Walleft with the backup${synced ? ', on every device signed in to your account' : ''}. Continue?`)) return
+            try {
+              // Get edits made on other devices first, so the restore replaces those too.
+              if (synced) await syncNow()
+              await importJson(await f.text())
+              if (synced) await syncNow()
+              setMsg('Backup restored.')
+            } catch (err) { setMsg((err as Error).message) }
           }} />
         </Card>
 
