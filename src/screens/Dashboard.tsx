@@ -49,7 +49,7 @@ export function Dashboard({ data }: { data: Data }) {
         <Tile title="Daily average" value={<Money value={s.dailyAverage} hide={hide} animate />} note={`Over ${p.elapsed} day${p.elapsed === 1 ? '' : 's'}`} />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:mt-5 lg:grid-cols-2 lg:gap-5">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:mt-5 lg:grid-cols-2 lg:gap-5">
         <Card className="lg:col-span-2">
           <CardHeader title={`Spending ${s.bucketSize === 'week' ? 'by week' : 'by day'}`} subtitle="Tap or hover a bar for details" />
           {s.spent === 0 ? <Empty>Nothing spent in this period yet.</Empty> : <TimeBars buckets={s.buckets} week={s.bucketSize === 'week'} today={data.today} average={s.bucketSize === 'week' ? s.dailyAverage * 7 : s.dailyAverage} hide={hide} />}

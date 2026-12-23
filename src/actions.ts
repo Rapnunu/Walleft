@@ -47,16 +47,29 @@ async function restOf(id: string): Promise<Planned | undefined> {
   return db.planned.filter((p) => p.restOf === id && !p.deleted && p.handled.length === 0).first()
 }
 
-export async function updateTxn(id: string, patch: Partial<Txn>): Promise<void> {
-  await db.transaction('rw', db.txns, db.planned, async () => {
+/**
+ * Change an entry. Moving it to another type or category means it wasn't for its planned
+ * item after all, so that item goes back on the plan; its name is returned as `unlinked`.
+ */
+export async function updateTxn(id: string, patch: Partial<Txn>): Promise<{ unlinked: string | null }> {
+  return db.transaction('rw', db.txns, db.planned, async () => {
     const before = await db.txns.get(id)
-    if (!before) return
+    if (!before) return { unlinked: null }
+    const rest = await restOf(id)
+    const p = before.plannedId ? await db.planned.get(before.plannedId) : undefined
+    const now = { ...before, ...patch }
+    if (p && !p.deleted && (now.type !== p.type || (before.categoryId && now.categoryId !== before.categoryId && now.categoryId !== p.categoryId))) {
+      await db.txns.update(id, { ...patch, plannedId: undefined, plannedDate: undefined, updatedAt: after(before) })
+      await db.planned.update(p.id, { handled: p.handled.filter((d) => d !== (before.plannedDate ?? before.date)), updatedAt: after(p) })
+      if (rest) await db.planned.update(rest.id, { deleted: true, updatedAt: after(rest) })
+      return { unlinked: p.name }
+    }
     await db.txns.update(id, { ...patch, updatedAt: after(before) })
-    const rest = patch.amount !== undefined ? await restOf(id) : undefined
-    if (rest) {
-      const amount = rest.amount + before.amount - patch.amount!
+    if (rest && patch.amount !== undefined) {
+      const amount = rest.amount + before.amount - patch.amount
       await db.planned.update(rest.id, amount > 0 ? { amount, updatedAt: after(rest) } : { deleted: true, updatedAt: after(rest) })
     }
+    return { unlinked: null }
   })
 }
 

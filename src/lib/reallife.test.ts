@@ -7,7 +7,7 @@ import { addTxn, deleteTxn, markDone, moveMoney, updateTxn } from '../actions'
 import { addDays } from './dates'
 import { accountBalances, futureAsPlanned, moneyToday, usualDaily } from './forecast'
 import { recentEntries } from './recent'
-import { explainsDifference, findPlannedGuess, upcoming } from './schedule'
+import { explainsDifference, findPlannedGuess, nextPayday, upcoming } from './schedule'
 import { buildTips } from './tips'
 import type { Account, Category, Planned, Txn } from './types'
 
@@ -157,4 +157,26 @@ describe('adding again', () => {
     await addTxn(entry('expense', 5000, 'bills', { note: 'Rent', plannedId: 'r' }), null)
     expect(recentEntries((await see()).txns, 'expense', TODAY).map((t) => [t.note, t.amount])).toEqual([['jeep ', P(15)], ['Shirt', P(400)], ['Lunch', P(90)]])
   })
+})
+
+describe('correcting an entry that was taken for a planned bill', () => {
+  it('puts the bill back when the entry was for something else', async () => {
+    await account('cash', 5000); await plan('Electric', 'expense', 1200, 1)
+    expect((await addTxn(entry('expense', 1150, 'bills'))).matched).toBe('Electric')
+    const [t] = (await see()).txns
+    expect(await updateTxn(t.id, { categoryId: 'food', amount: P(80) })).toEqual({ unlinked: 'Electric' })
+    const s = await see()
+    expect([s.open, s.safe.spentToday, s.safe.parts.bills]).toEqual([[['Electric', P(1200)]], P(80), P(1200)])
+  })
+  it('keeps the bill paid when only the amount or note changes', async () => {
+    await account('cash', 5000); await plan('Electric', 'expense', 1200, 1)
+    await addTxn(entry('expense', 1150, 'bills'))
+    const [t] = (await see()).txns
+    expect(await updateTxn(t.id, { categoryId: 'bills', type: 'expense', amount: P(1300), note: 'Meralco' })).toEqual({ unlinked: null })
+    expect((await see()).open).toEqual([])
+  })
+})
+
+it('pay on the 15th and 30th starts on the first of those days', () => {
+  expect(['2026-12-15', '2026-12-16', '2026-12-31', '2027-02-20'].map(nextPayday)).toEqual(['2026-12-15', '2026-12-30', '2027-01-15', '2027-02-28'])
 })

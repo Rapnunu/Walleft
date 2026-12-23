@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { addTxn } from '../actions'
+import { useOnce } from '../lib/useOnce'
 import type { Data } from '../useData'
 import { addDays, label } from '../lib/dates'
 import { formatMoney, toMinor } from '../lib/money'
@@ -16,6 +17,7 @@ export function BalanceSheet({ data, accountId, onPick, onClose }: { data: Data;
   const [actual, setActual] = useState('')
   const [reason, setReason] = useState<string | null>(null)
   const [categoryId, setCategoryId] = useState('')
+  const once = useOnce()
   const accounts = data.accounts.filter((a) => !a.archived || a.id === accountId)
   const account = accounts.find((a) => a.id === accountId)
   if (!account) return null
@@ -28,8 +30,7 @@ export function BalanceSheet({ data, accountId, onPick, onClose }: { data: Data;
   const chosen = reason ?? (plans.length ? 'plan:0' : diff < 0 && account.type !== 'savings' ? 'forgot' : 'fix')
   const cats = data.categories.filter((c) => (type === 'income' ? c.group === 'income' : c.group === 'need' || c.group === 'want'))
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     if (!entered) return
     if (diff === 0) { toast(`${account!.name} matches`); return onClose() }
     const row = { type, amount: Math.abs(diff), currency: account!.currency, accountId: account!.id, fxRateToPhp: data.rates[account!.currency] }
@@ -53,7 +54,7 @@ export function BalanceSheet({ data, accountId, onPick, onClose }: { data: Data;
 
   return (
     <Sheet open onClose={onClose} title="Check a balance">
-      <form onSubmit={save} className="space-y-4">
+      <form onSubmit={(e) => { e.preventDefault(); once(save) }} className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Account">
             <select className={inputCls} value={account.id} onChange={(e) => { onPick(e.target.value); setActual(''); setReason(null) }}>

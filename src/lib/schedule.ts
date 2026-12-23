@@ -49,6 +49,11 @@ export function occurrences(p: Planned, from: Day, to: Day): Day[] {
   return out
 }
 
+/** The first 15th or 30th (or last day of a shorter month) on or after `from`. */
+export function nextPayday(from: Day): Day {
+  return occurrences({ startDate: from, repeat: 'semimonthly' } as Planned, from, addDays(from, 31))[0] ?? from
+}
+
 export interface Occurrence {
   planned: Planned
   date: Day

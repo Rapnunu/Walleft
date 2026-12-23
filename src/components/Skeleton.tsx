@@ -16,7 +16,7 @@ export function AppSkeleton() {
       <main className="mx-auto max-w-6xl px-4 pt-5 md:px-8 md:pt-10 lg:px-10">
         <Bone className="h-3.5 w-28" />
         <Bone className="mt-3 h-7 w-64 md:h-8" />
-        <div className="mt-6 grid gap-4 lg:grid-cols-5">
+        <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-5">
           <div className="space-y-4 lg:col-span-3">
             <div className="rounded-3xl bg-zinc-950 p-6 md:p-7">
               <div className="skeleton-dark h-3.5 w-28 rounded-lg" />

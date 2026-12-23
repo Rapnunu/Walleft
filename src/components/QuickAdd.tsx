@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { addTxn, deleteTxn, updateTxn } from '../actions'
 import { toast } from '../lib/toast'
+import { useOnce } from '../lib/useOnce'
 import type { Data } from '../useData'
 import { label, today } from '../lib/dates'
 import { formatMoney, fromMinor, toBase, toMinor } from '../lib/money'
@@ -34,6 +35,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
   const [note, setNote] = useState('')
   const [rate, setRate] = useState('')
   const [error, setError] = useState('')
+  const once = useOnce()
   const [useSavings, setUseSavings] = useState(false)
   // Whether this is for a planned item. Until the person says, only a clear match counts.
   const [linked, setLinked] = useState<boolean | null>(null)
@@ -90,14 +92,16 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
     setAmount(String(fromMinor(t.amount))); setCategoryId(t.categoryId); setAccountId(t.accountId); setNote(t.note ?? ''); setRate(''); setLinked(null); setError('')
   }
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault()
+  // Balance corrections and spending logged without a category can be edited as they are.
+  const uncategorized = !!editing && !editing.categoryId && type === editing.type
+
+  async function save() {
     const minor = toMinor(amount)
     if (minor <= 0) return setError('Enter an amount above zero.')
     if (minor > 10_000_000_000) return setError('That amount looks too large.')
     if (!account) return setError('Add an account first.')
     if (type === 'transfer' && (!toAccount || toAccount.id === account.id)) return setError('Pick a different account to move money to.')
-    if (type !== 'transfer' && !categoryId) return setError('Pick a category.')
+    if (type !== 'transfer' && !categoryId && !uncategorized) return setError('Pick a category.')
     if (tooMuch && !useSavings) return setError('This is more of your savings than we recommend. Lower the amount, use another account, or tick the box.')
     const fx = foreign ? Number(rate) || data.rates[account.currency] : undefined
     const row = {
@@ -109,7 +113,10 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
       fxRateToPhp: fx,
     }
     if (cross && !row.toAmount) return setError(`Enter how much ${toAccount!.name} received.`)
-    if (editing) { await updateTxn(editing.id, row); toast('Entry updated') }
+    if (editing) {
+      const { unlinked } = await updateTxn(editing.id, row)
+      toast(unlinked ? `Entry updated. ${unlinked} is back on your plan` : 'Entry updated')
+    }
     else {
       const { matched, undo } = await addTxn(row, forPlan && guess ? { ...guess, keepRest } : null)
       toast(matched ? `Saved for ${matched}` : type === 'income' ? 'Income saved' : type === 'transfer' ? 'Transfer saved' : 'Expense saved', undo)
@@ -123,7 +130,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
       {accounts.length === 0 ? (
         <p className="text-sm text-zinc-600">Add an account first, like Cash or GCash.</p>
       ) : (
-        <form onSubmit={save} className="space-y-4">
+        <form onSubmit={(e) => { e.preventDefault(); once(save) }} className="space-y-4">
           <Segmented value={type} onChange={(v) => { setType(v); setCategoryId(undefined); setLinked(null) }} options={[
             { value: 'expense', label: 'Spent' }, { value: 'income', label: 'Received' }, { value: 'transfer', label: 'Move' },
           ]} />
@@ -143,7 +150,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
                   return (
                     <button type="button" key={t.id} onClick={() => fill(t)}
                       className="inline-flex h-10 max-w-[14rem] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white pl-1.5 pr-3 text-[13px] font-medium text-zinc-700 transition hover:border-zinc-300">
-                      <CatIcon category={c} size="sm" /><span className="truncate">{t.note || c?.name}</span><span className="num text-zinc-500">{formatMoney(t.amount, t.currency)}</span>
+                      <CatIcon category={c} size="sm" /><span className="truncate">{t.note || c?.name}</span><span className="num text-zinc-500">{formatMoney(t.amount, t.currency, { hide: data.settings.hideBalances })}</span>
                     </button>
                   )
                 })}
@@ -234,7 +241,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
           )}
           {error && <Notice tone="error">{error}</Notice>}
           <div className="flex gap-2">
-            {editing && <Button kind="outline" onClick={async () => { toast('Entry deleted', await deleteTxn(editing)); onClose() }} className="text-red-600">Delete</Button>}
+            {editing && <Button kind="outline" onClick={() => once(async () => { toast('Entry deleted', await deleteTxn(editing)); onClose() })} className="text-red-600">Delete</Button>}
             <Button type="submit" className="flex-1">Save</Button>
           </div>
         </form>

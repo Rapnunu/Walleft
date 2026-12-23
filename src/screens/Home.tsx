@@ -47,7 +47,7 @@ export function Home({ data, onTip, onPlan, onEnvelopes, onOccurrence }: { data:
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5 lg:gap-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-5">
         <div className="space-y-4 lg:col-span-3 lg:space-y-5">
           <section className="rounded-3xl bg-zinc-950 p-6 text-white md:p-7">
             <div className="flex items-center justify-between">
@@ -140,7 +140,7 @@ export function Home({ data, onTip, onPlan, onEnvelopes, onOccurrence }: { data:
                       <CatIcon category={cat(o.planned.categoryId) ?? { name: '', group: o.planned.type === 'income' ? 'income' : 'need' }} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{o.planned.name}</span>
-                        <span className={`block text-xs ${o.overdue ? 'text-red-600' : 'text-zinc-500'}`}>{o.overdue ? `Overdue since ${label(o.date, today)}` : label(o.date, today)}</span>
+                        <span className={`block text-xs ${o.overdue ? 'text-red-600' : 'text-zinc-500'}`}>{o.overdue ? `Overdue since ${label(o.date, today).replace('Yesterday', 'yesterday')}` : label(o.date, today)}</span>
                       </span>
                       <Money value={o.planned.type === 'income' ? o.planned.amount : -o.planned.amount} currency={o.planned.currency} sign hide={hide}
                         className={`text-sm font-semibold ${o.planned.type === 'income' ? 'text-emerald-600' : 'text-zinc-900'}`} />
