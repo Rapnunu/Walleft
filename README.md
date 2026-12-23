@@ -43,7 +43,7 @@ Most budget apps tell you what you already spent. Walleft looks ahead. It adds u
 | **Forecast** | Your everyday money 7, 14 or 30 days ahead, with planned income, bills and usual spending. The lowest day is marked. |
 | **Quick entry** | Add a repeated expense again in two taps, and undo any entry. |
 | **Balance check** | Enter what an account really has. Walleft asks why it differs, so a bill you paid isn't held back twice. |
-| **Accounts** | Cash, GCash, Maya, banks and savings, in pesos or other currencies with live exchange rates. |
+| **Accounts** | Cash, GCash, Maya, banks and savings, in pesos or other currencies with live exchange rates. Archive one you no longer use and bring it back any time. |
 | **Plans** | Repeating income and bills: weekly, every 2 weeks, the 15th and 30th, or monthly. Mark income as sure, likely or maybe. |
 | **Dashboard** | Spending by day, needs vs wants vs savings, and monthly budgets by category. |
 | **Smart tips** | Warnings before you run short, bills an account can't cover, and budgets close to the limit, each with a one-tap fix. |
