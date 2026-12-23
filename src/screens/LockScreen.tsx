@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Delete, Lock } from 'lucide-react'
+import { ArrowRight, Delete } from 'lucide-react'
 import { verifyPin } from '../lib/lock'
 import { LogoMark } from '../components/icons'
 import type { Settings } from '../lib/types'
@@ -55,26 +55,26 @@ export function LockScreen({ lock, onUnlock }: { lock: NonNullable<Settings['loc
     if (next.length === 8) submit(next)
   }
 
-  const key = 'h-16 w-16 rounded-2xl text-2xl font-medium tabular-nums transition-colors sm:h-[68px] sm:w-[68px]'
+  const key = 'h-16 w-16 rounded-xl text-2xl font-medium tabular-nums transition-colors sm:h-[68px] sm:w-[68px]'
   return (
-    <div className="flex min-h-full flex-col items-center justify-center bg-zinc-950 p-6 text-white">
+    <div className="flex min-h-full flex-col items-center justify-center bg-white p-6">
       <div className="flex w-full max-w-xs flex-col items-center gap-7">
-        <span className="relative"><LogoMark className="h-14 w-14 rounded-2xl ring-1 ring-white/10" /><span className="absolute -bottom-1.5 -right-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-zinc-950 ring-1 ring-white/15"><Lock className="h-3 w-3" strokeWidth={2.25} /></span></span>
+        <LogoMark className="h-12 w-12" />
         <div className="text-center">
-          <h1 className="text-xl font-semibold tracking-tight">Walleft is locked</h1>
-          <p className="mt-1 text-sm text-zinc-400">Enter your PIN, or type it on your keyboard.</p>
+          <h1 className="text-xl font-semibold">Walleft is locked</h1>
+          <p className="mt-1 text-sm text-zinc-500">Enter your PIN, or type it on your keyboard.</p>
         </div>
         <div key={shakes} className={`flex h-4 gap-3 ${shakes ? 'anim-shake' : ''}`} aria-live="polite" aria-label={`${pin.length} digits entered`}>
-          {Array.from({ length: Math.max(4, pin.length) }, (_, i) => <span key={i} className={`h-3 w-3 rounded-full transition-colors ${i < pin.length ? 'bg-white' : 'bg-white/20'}`} />)}
+          {Array.from({ length: Math.max(4, pin.length) }, (_, i) => <span key={i} className={`h-3 w-3 rounded-full transition-colors ${i < pin.length ? 'bg-zinc-900' : 'bg-zinc-300'}`} />)}
         </div>
-        <p className="-my-3 h-5 text-sm text-amber-300" role="alert">{wait > 0 ? `Try again in ${wait}s` : error}</p>
+        <p className="-my-3 h-5 text-sm text-red-600" role="alert">{wait > 0 ? `Try again in ${wait}s` : error}</p>
         <div className="grid grid-cols-3 gap-3">
           {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-            <button key={d} onClick={() => press(d)} className={`${key} bg-white/[0.07] hover:bg-white/[0.12] active:bg-white/20`}>{d}</button>
+            <button key={d} onClick={() => press(d)} className={`${key} hover:bg-zinc-100 active:bg-zinc-200`}>{d}</button>
           ))}
-          <button onClick={() => setPin(pin.slice(0, -1))} className={`${key} inline-flex items-center justify-center text-zinc-400 hover:text-white`} aria-label="Delete"><Delete className="h-6 w-6" strokeWidth={1.75} /></button>
-          <button onClick={() => press('0')} className={`${key} bg-white/[0.07] hover:bg-white/[0.12] active:bg-white/20`}>0</button>
-          <button onClick={() => submit(pin)} disabled={pin.length < 4} className={`${key} inline-flex items-center justify-center bg-white text-zinc-950 disabled:opacity-30`} aria-label="Unlock"><ArrowRight className="h-6 w-6" /></button>
+          <button onClick={() => setPin(pin.slice(0, -1))} className={`${key} inline-flex items-center justify-center text-zinc-500 hover:text-zinc-900`} aria-label="Delete"><Delete className="h-6 w-6" strokeWidth={1.75} /></button>
+          <button onClick={() => press('0')} className={`${key} hover:bg-zinc-100 active:bg-zinc-200`}>0</button>
+          <button onClick={() => submit(pin)} disabled={pin.length < 4} className={`${key} inline-flex items-center justify-center bg-emerald-600 text-white disabled:bg-zinc-200 disabled:text-zinc-500`} aria-label="Unlock"><ArrowRight className="h-6 w-6" /></button>
         </div>
       </div>
     </div>

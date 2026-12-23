@@ -127,11 +127,11 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
           <Segmented value={type} onChange={(v) => { setType(v); setCategoryId(undefined); setLinked(null) }} options={[
             { value: 'expense', label: 'Spent' }, { value: 'income', label: 'Received' }, { value: 'transfer', label: 'Move' },
           ]} />
-          <div className="flex items-baseline gap-2 border-b border-zinc-200 pb-3 focus-within:border-zinc-900">
+          <div className="flex items-baseline gap-2 border-b border-zinc-200 pb-3 focus-within:border-emerald-600">
             <span className="text-3xl font-medium text-zinc-400">{account?.currency === 'PHP' ? '₱' : account?.currency}</span>
             <input autoFocus inputMode="decimal" aria-label="Amount" placeholder="0" value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
-              className="num w-full bg-transparent text-[40px] font-semibold tracking-tight outline-none placeholder:text-zinc-300" />
+              className="num w-full bg-transparent text-[40px] font-semibold outline-none placeholder:text-zinc-300" />
           </div>
 
           {offerAgain && (
@@ -142,7 +142,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
                   const c = data.categories.find((x) => x.id === t.categoryId)
                   return (
                     <button type="button" key={t.id} onClick={() => fill(t)}
-                      className="inline-flex h-10 max-w-[14rem] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white pl-1.5 pr-3 text-[13px] font-medium text-zinc-700 transition hover:border-zinc-300">
+                      className="inline-flex h-10 max-w-[14rem] shrink-0 items-center gap-2 rounded-xl border border-zinc-300 bg-white pl-2.5 pr-3 text-[13px] font-medium text-zinc-700 transition hover:border-zinc-300">
                       <CatIcon category={c} size="sm" /><span className="truncate">{t.note || c?.name}</span><span className="num text-zinc-500">{formatMoney(t.amount, t.currency)}</span>
                     </button>
                   )
@@ -155,7 +155,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
             <div className="flex flex-wrap gap-2">
               {cats.map((c) => (
                 <button type="button" key={c.id} onClick={() => { setCategoryId(c.id); setLinked(null) }} aria-pressed={categoryId === c.id}
-                  className={`inline-flex h-9 items-center gap-2 rounded-xl border pl-1.5 pr-3 text-[13px] font-medium transition ${categoryId === c.id ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300'}`}>
+                  className={`inline-flex h-9 items-center gap-2 rounded-xl border pl-2.5 pr-3 text-[13px] font-medium transition ${categoryId === c.id ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-zinc-300 bg-white text-zinc-700 hover:border-zinc-900'}`}>
                   <CatIcon category={c} size="sm" />{c.name}
                 </button>
               ))}
@@ -164,7 +164,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
 
           {guess && (
             <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-zinc-100 px-3.5 py-3 text-[13px] leading-relaxed text-zinc-700">
-              <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-zinc-900" checked={forPlan} onChange={(e) => setLinked(e.target.checked)} />
+              <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-emerald-600" checked={forPlan} onChange={(e) => setLinked(e.target.checked)} />
               <span>
                 <b>This is for {guess.planned.name}</b> ({formatMoney(guess.planned.amount, guess.planned.currency)}, {guess.date < data.today ? 'was due' : 'due'} {label(guess.date, data.today).replace(/^(Today|Tomorrow|Yesterday)$/, (s) => s.toLowerCase())}).
                 {forPlan && keepRest && <> The other {formatMoney(rest, guess.planned.currency)} stays on your plan.</>}
@@ -227,8 +227,8 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
             <Notice>You can use up to {m(data.advice.left)} of your savings this month{taking > 0 && <>. After this, {m(data.advice.left - taking)} is left</>}.</Notice>
           )}
           {tooMuch && (
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-amber-50 px-3.5 py-3 text-[13px] leading-relaxed text-amber-900 ring-1 ring-amber-200/60">
-              <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-zinc-900" checked={useSavings} onChange={(e) => { setUseSavings(e.target.checked); setError('') }} />
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-amber-50 px-3.5 py-3 text-[13px] leading-relaxed text-amber-900">
+              <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-emerald-600" checked={useSavings} onChange={(e) => { setUseSavings(e.target.checked); setError('') }} />
               <span><b>{data.advice.left > 0 ? `We recommend using at most ${m(data.advice.left)} of your savings this month.` : 'We recommend leaving your savings alone this month.'}</b> Tick this if you really need more.</span>
             </label>
           )}

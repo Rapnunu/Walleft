@@ -4,7 +4,7 @@ import { db, saveSettings, seedCategories, stamp } from '../db'
 import { addDays, today } from '../lib/dates'
 import { toMinor } from '../lib/money'
 import type { Account, AccountType, Planned, Repeat } from '../lib/types'
-import { ArrowLeft, ArrowRight, CalendarDays, Gauge, Mail, Plus, ShieldCheck, Upload } from 'lucide-react'
+import { ArrowLeft, Plus } from 'lucide-react'
 import { cloudConfigured } from '../cloud/neon'
 import { startDemo } from '../lib/demo'
 import { Button, Card, Field, Notice, Segmented, inputCls } from '../components/ui'
@@ -12,6 +12,8 @@ import { Logo } from '../components/icons'
 import { REPEAT_LABELS } from '../components/PlanForm'
 
 interface Draft { name: string; type: AccountType; balance: string }
+
+const alt = 'py-1.5 text-left text-emerald-600 underline underline-offset-2 hover:text-emerald-700'
 
 export function Onboarding({ onSignIn }: { onSignIn?: () => void }) {
   const [step, setStep] = useState(0)
@@ -48,33 +50,35 @@ export function Onboarding({ onSignIn }: { onSignIn?: () => void }) {
   const step0Next = () => { const first = accounts.findIndex((a) => a.name.trim()); if (!accounts[into]?.name.trim()) setInto(first); setStep(1) }
 
   return (
-    <div className="flex min-h-full flex-col bg-zinc-50">
+    <div className="flex min-h-full flex-col bg-white">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5 md:px-8">
         <Logo />
         <span className="text-[13px] text-zinc-500">Step {step + 1} of 2</span>
       </header>
-      <div className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-10 px-5 pb-10 md:grid-cols-2 md:px-8">
+      <div className="mx-auto grid w-full max-w-5xl flex-1 items-start gap-16 px-5 pb-10 pt-4 md:grid-cols-2 md:pt-16 md:px-8">
         <div className="hidden md:block">
-          <h1 className="text-4xl font-semibold leading-tight tracking-tight">Know what you can spend today, and what next week looks like.</h1>
-          <ul className="mt-8 space-y-4 text-[15px] text-zinc-600">
-            <li className="flex gap-3"><Gauge className="mt-0.5 h-5 w-5 shrink-0 text-zinc-900" strokeWidth={1.75} />The most you can spend today, with savings and a buffer for needs kept out of it.</li>
-            <li className="flex gap-3"><Mail className="mt-0.5 h-5 w-5 shrink-0 text-zinc-900" strokeWidth={1.75} />Envelopes that hold money for bills, medical, transport and more.</li>
-            <li className="flex gap-3"><CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-zinc-900" strokeWidth={1.75} />Plan allowance, salary and bills, and see your balance weeks ahead.</li>
-            <li className="flex gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-zinc-900" strokeWidth={1.75} />Your data stays on this device. No bank logins, no OTPs.</li>
-          </ul>
+          <h1 className="text-[44px] font-semibold leading-[1.08] tracking-[-0.03em]">Know what you can spend today, and what next week looks like.</h1>
+          <p className="mt-5 max-w-md text-[15px] leading-relaxed text-zinc-600">Walleft takes the money you have, holds back what is already spoken for, and splits the rest until your next income.</p>
+          <dl className="mt-8 max-w-md text-[15px]">
+            <div className="flex justify-between border-b border-zinc-900 pb-2 font-semibold"><dt>For example</dt><dd /></div>
+            {[['Cash and GCash', '₱6,500'], ['Rent, due before your next pay', '− ₱3,500'], ['Buffer for needs', '− ₱500'], ['Left for 10 days', '₱2,500']].map(([k, v]) => (
+              <div key={k} className="flex justify-between border-b border-zinc-200 py-2 text-zinc-600"><dt>{k}</dt><dd className="num">{v}</dd></div>
+            ))}
+            <div className="flex items-baseline justify-between pt-3 font-semibold"><dt>Most you can spend today</dt><dd className="num text-3xl tracking-[-0.03em]">₱250</dd></div>
+          </dl>
         </div>
 
         <div className="w-full">
           <div className="mb-5 md:hidden">
-            <h1 className="text-2xl font-semibold tracking-tight">Know what you can spend today.</h1>
+            <h1 className="text-[28px] font-semibold leading-tight">Know what you can spend today.</h1>
             <p className="mt-1 text-sm text-zinc-500">Set up takes about a minute.</p>
           </div>
 
           {step === 0 && (
-            <Card className="space-y-5 sm:p-6">
+            <Card className="space-y-5">
               <div>
-                <h2 className="text-lg font-semibold tracking-tight">Where is your money right now?</h2>
-                <p className="mt-1 text-[13px] text-zinc-500">Just nicknames and balances. Never enter account numbers or PINs.</p>
+                <h2 className="text-xl font-semibold">Where is your money right now?</h2>
+                <p className="mt-1 text-sm text-zinc-600">Just nicknames and balances. Never enter account numbers or PINs.</p>
               </div>
               <div className="space-y-2.5">
                 {accounts.map((a, i) => (
@@ -86,15 +90,17 @@ export function Onboarding({ onSignIn }: { onSignIn?: () => void }) {
               </div>
               <div className="flex flex-wrap gap-2">
                 {[['Maya', 'ewallet'], ['Bank', 'bank'], ['Savings', 'savings']].map(([n, t]) => (
-                  <button key={n} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-700 hover:bg-zinc-50" onClick={() => setAccounts([...accounts, { name: n, type: t as AccountType, balance: '' }])}>
+                  <button key={n} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 text-[13px] font-medium text-zinc-700 hover:bg-zinc-50" onClick={() => setAccounts([...accounts, { name: n, type: t as AccountType, balance: '' }])}>
                     <Plus className="h-3.5 w-3.5" />{n}
                   </button>
                 ))}
               </div>
-              <Button className="w-full" onClick={step0Next} disabled={!accounts.some((a) => a.name.trim())}>Next <ArrowRight className="h-4 w-4" /></Button>
-              <Button kind="ghost" className="w-full" onClick={() => file.current?.click()}><Upload className="h-4 w-4" />Restore from a backup instead</Button>
-              <Button kind="ghost" className="w-full" onClick={() => startDemo()}>Look around with sample data first</Button>
-              {onSignIn && cloudConfigured && <Button kind="ghost" className="w-full" onClick={onSignIn}>I already have an account. Sign in</Button>}
+              <Button className="w-full" onClick={step0Next} disabled={!accounts.some((a) => a.name.trim())}>Next</Button>
+              <div className="flex flex-col items-start gap-1 text-[15px]">
+                {onSignIn && cloudConfigured && <button className={alt} onClick={onSignIn}>I already have an account. Sign in</button>}
+                <button className={alt} onClick={() => startDemo()}>Look around with sample data first</button>
+                <button className={alt} onClick={() => file.current?.click()}>Restore from a backup instead</button>
+              </div>
               {error && <Notice tone="error">{error}</Notice>}
               <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={async (e) => {
                 const f = e.target.files?.[0]
@@ -107,11 +113,11 @@ export function Onboarding({ onSignIn }: { onSignIn?: () => void }) {
           )}
 
           {step === 1 && (
-            <Card className="space-y-5 sm:p-6">
+            <Card className="space-y-5">
               <div className="flex items-start gap-3">
                 <button className="-ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100" onClick={() => setStep(0)} aria-label="Back"><ArrowLeft className="h-4 w-4" /></button>
                 <div>
-                  <h2 className="text-lg font-semibold tracking-tight">How do you get money?</h2>
+                  <h2 className="text-xl font-semibold">How do you get money?</h2>
                   <p className="mt-1 text-[13px] text-zinc-500">Walleft uses this to forecast your balance.</p>
                 </div>
               </div>
@@ -138,7 +144,7 @@ export function Onboarding({ onSignIn }: { onSignIn?: () => void }) {
               </div>
             </Card>
           )}
-          <p className="mt-4 text-center text-xs text-zinc-400 md:text-left">Your data stays on this device. Walleft never asks for OTPs or bank logins.</p>
+          <p className="mt-6 text-[13px] text-zinc-500">Your data stays on this device. Walleft never asks for OTPs or bank logins.</p>
         </div>
       </div>
     </div>

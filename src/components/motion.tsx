@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleCheck } from 'lucide-react'
 import { onToast, toast, type Toast } from '../lib/toast'
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-/** Counts smoothly from the last shown value to the new one. */
+/** Counts from the last shown value to the new one, so a new entry visibly moves the number. Never runs on open. */
 export function useCountUp(target: number, duration = 650): number {
   const [value, setValue] = useState(target)
   const from = useRef(target)
-  const first = useRef(true)
   useEffect(() => {
-    const start = first.current ? 0 : from.current
-    first.current = false
+    const start = from.current
     if (duration <= 0 || reduced() || start === target) { from.current = target; setValue(target); return }
     let raf = 0
     const t0 = performance.now()
@@ -40,8 +37,7 @@ export function Toaster() {
   if (!item) return null
   return (
     <div key={item.id} role="status" aria-live="polite"
-      className="anim-toast fixed bottom-[calc(9rem+env(safe-area-inset-bottom))] left-1/2 z-[60] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-zinc-900 py-2.5 pl-3.5 pr-4 text-sm font-medium text-white shadow-lg shadow-zinc-900/20 md:bottom-8">
-      <CircleCheck className="h-4 w-4 shrink-0 text-green-400" />
+      className="anim-fade fixed bottom-[calc(9rem+env(safe-area-inset-bottom))] left-1/2 z-[60] flex -translate-x-1/2 max-w-[calc(100vw-2rem)] items-center gap-2 rounded-xl bg-zinc-900 px-4 py-3 text-sm font-medium text-white md:bottom-8">
       <span className="truncate">{item.message}</span>
       {item.undo && (
         <button className="-my-1 shrink-0 rounded-full px-2 py-1 font-semibold underline underline-offset-2 hover:bg-white/10"

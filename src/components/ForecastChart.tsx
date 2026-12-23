@@ -20,7 +20,7 @@ export function ForecastChart({ days, buffer, hide, today }: { days: ForecastDay
   const x = (i: number) => L + (i / Math.max(1, days.length - 1)) * (W - L - R)
   const y = (v: number) => T + (1 - (v - min) / span) * (H - T - B)
   const line = (key: 'balance' | 'hopeful') => days.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(d[key]).toFixed(1)}`).join('')
-  const area = `${line('balance')}L${x(days.length - 1)} ${H - B}L${x(0)} ${H - B}Z`
+  const area = `${line('balance')}L${x(days.length - 1)} ${y(0)}L${x(0)} ${y(0)}Z`
   const hasHope = days.some((d) => d.hopeful !== d.balance)
   const low = days.reduce((m, d) => (d.balance < m.balance ? d : m), days[0])
   const shown = active !== null ? days[active] : null
@@ -55,16 +55,16 @@ export function ForecastChart({ days, buffer, hide, today }: { days: ForecastDay
         )}
       </div>
       <div className="relative">
-      <svg key={days.length} viewBox={`0 0 ${W} ${H}`} className="anim-reveal h-44 w-full md:h-52" preserveAspectRatio="none" role="img"
+      <svg key={days.length} viewBox={`0 0 ${W} ${H}`} className="h-44 w-full md:h-52" preserveAspectRatio="none" role="img"
         aria-label={`Expected balance. Lowest ${m(low.balance)} ${on(low.date)}. ${days.filter((d) => d.income > 0).length} days with income, ${days.filter((d) => d.bills > 0).length} with bills.`}
         onMouseLeave={() => setActive(null)} onMouseMove={pick} onClick={pick}>
-        <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="#e4e4e7" vectorEffect="non-scaling-stroke" />
+        <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="#dcdfd8" vectorEffect="non-scaling-stroke" />
         {min < 0 && <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke="#fca5a5" vectorEffect="non-scaling-stroke" />}
-        <path d={area} fill="#18181b" opacity="0.05" />
+        <path d={area} fill="#171c17" opacity="0.05" />
         <line x1={L} x2={W - R} y1={y(buffer)} y2={y(buffer)} stroke="#f59e0b" strokeDasharray="5 5" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-        {hasHope && <path d={line('hopeful')} fill="none" stroke="#a1a1aa" strokeWidth="1.5" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />}
-        <path d={line('balance')} fill="none" stroke="#18181b" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        {shown && active !== null && <line x1={x(active)} x2={x(active)} y1={T} y2={H - B} stroke="#a1a1aa" vectorEffect="non-scaling-stroke" />}
+        {hasHope && <path d={line('hopeful')} fill="none" stroke="#8d9489" strokeWidth="1.5" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />}
+        <path d={line('balance')} fill="none" stroke="#171c17" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        {shown && active !== null && <line x1={x(active)} x2={x(active)} y1={T} y2={H - B} stroke="#8d9489" vectorEffect="non-scaling-stroke" />}
       </svg>
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
           {days.map((d, i) => (

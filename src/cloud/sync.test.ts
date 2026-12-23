@@ -67,6 +67,11 @@ describe('sync', () => {
     expect(await pendingChanges()).toBe(0)
   })
 
+  it('adds the default categories once, even when asked twice at the same moment', async () => {
+    await Promise.all([seedCategories(), seedCategories()])
+    expect(await db.categories.count()).toBe(15)
+  })
+
   it('a second device signing in gets the same data, without duplicate categories', async () => {
     await seedCategories()
     const a = cash(); await db.accounts.add(a)

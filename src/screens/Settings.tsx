@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Download, FileSpreadsheet, RefreshCw, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { db, saveSettings, stamp } from '../db'
 import type { Data } from '../useData'
 import { download, exportCsv, exportJson, importJson } from '../lib/backup'
@@ -14,10 +14,11 @@ import { AccountCard, useAccount } from '../components/AccountSheets'
 import { eraseDevice, syncNow } from '../cloud/account'
 import { exitDemo, isDemo, startDemo } from '../lib/demo'
 
-function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+/** `stack` puts a wide control under its label on phones. */
+function Row({ title, hint, stack, children }: { title: string; hint?: string; stack?: boolean; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-t border-zinc-100 py-3.5 first:border-t-0 first:pt-0">
-      <div className="min-w-0"><p className="text-sm font-medium">{title}</p>{hint && <p className="mt-0.5 text-[13px] text-zinc-500">{hint}</p>}</div>
+    <div className={`flex justify-between border-t border-zinc-200 py-3.5 first:border-t-0 first:pt-0 ${stack ? 'flex-col gap-2 sm:flex-row sm:items-center sm:gap-4' : 'items-center gap-4'}`}>
+      <div className="min-w-0"><p className="text-[15px]">{title}</p>{hint && <p className="mt-0.5 text-[13px] text-zinc-500">{hint}</p>}</div>
       <div className="shrink-0">{children}</div>
     </div>
   )
@@ -36,18 +37,18 @@ export function Settings({ data }: { data: Data }) {
   const autoBuffer = data.settings.bufferOverride === null ? data.buffer : null
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-2xl">
       <PageHeader title="Settings" />
       {msg && <div className="mb-4"><Notice tone="success">{msg}</Notice></div>}
 
-      <div className="space-y-4 md:space-y-5">
+      <div className="space-y-10">
         <AccountCard />
         <Card>
           <CardHeader title="Daily limit" subtitle="How the most you can spend today is worked out" />
-          <Row title="Period" hint="Split money until your next income, or by calendar week.">
+          <Row stack title="Period" hint="Split money until your next income, or by calendar week.">
             <Segmented className="w-56" value={s.periodMode} onChange={(v) => saveSettings({ periodMode: v })} options={[{ value: 'income', label: 'To next income' }, { value: 'weekly', label: 'Weekly' }]} />
           </Row>
-          <div className="border-t border-zinc-100 py-3.5">
+          <div className="border-t border-zinc-200 py-3.5">
             <Field label="Buffer: money that always stays untouched" hint={autoBuffer !== null ? `Automatic: ₱${fromMinor(autoBuffer).toLocaleString()}, which is 7 days of your average spending on needs that have no envelope. Type an amount to set your own.` : 'Your own amount. Clear it to go back to automatic.'}>
               <input inputMode="decimal" className={`${inputCls} md:max-w-xs`} placeholder="Automatic" value={buffer}
                 onChange={(e) => setBuffer(e.target.value.replace(/[^0-9.]/g, ''))}
@@ -64,15 +65,15 @@ export function Settings({ data }: { data: Data }) {
             {COMMON_CURRENCIES.map((c) => {
               const on = s.currencies.includes(c)
               return <button key={c} aria-pressed={on} onClick={() => saveSettings({ currencies: on ? s.currencies.filter((x) => x !== c) : [...s.currencies, c] })}
-                className={`h-8 rounded-lg border px-3 text-[13px] font-medium transition ${on ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 text-zinc-700 hover:border-zinc-300'}`}>{c}</button>
+                className={`h-9 rounded-xl border px-3 text-[13px] font-medium ${on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-zinc-300 text-zinc-700 hover:border-zinc-900'}`}>{c}</button>
             })}
           </div>
           {s.currencies.length > 0 && (
-            <ul className="mt-4 divide-y divide-zinc-100 rounded-xl border border-zinc-200/80 text-sm">
+            <ul className="mt-4 divide-y divide-zinc-200 border-y border-zinc-200 text-sm">
               {s.currencies.map((c) => {
                 const r = data.fx.find((x) => x.currency === c)
                 return (
-                  <li key={c} className="flex items-center gap-3 px-3.5 py-2.5">
+                  <li key={c} className="flex items-center gap-3 py-2.5">
                     <span className="w-24 font-medium">1 {c} = ₱</span>
                     <input inputMode="decimal" aria-label={`Rate for ${c}`} defaultValue={r ? r.rate.toFixed(4) : ''} placeholder="No rate yet"
                       className="num h-9 w-28 rounded-lg border border-zinc-200 px-2.5 text-right outline-none focus:border-zinc-400"
@@ -84,7 +85,7 @@ export function Settings({ data }: { data: Data }) {
             </ul>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button size="sm" kind="outline" onClick={async () => setMsg((await refreshRates([...s.currencies, ...data.accounts.map((a) => a.currency)], true)) === 'updated' ? 'Rates updated.' : "Couldn't reach the rate services. Saved rates still work.")}><RefreshCw className="h-3.5 w-3.5" />Update rates now</Button>
+            <Button size="sm" kind="outline" onClick={async () => setMsg((await refreshRates([...s.currencies, ...data.accounts.map((a) => a.currency)], true)) === 'updated' ? 'Rates updated.' : "Couldn't reach the rate services. Saved rates still work.")}>Update rates now</Button>
             {data.fx.some((r) => r.source === 'manual') && <Button size="sm" kind="ghost" onClick={async () => { await db.fx.where('currency').anyOf(data.fx.filter((r) => r.source === 'manual').map((r) => r.currency)).delete(); await refreshRates(s.currencies, true) }}>Use live rates again</Button>}
           </div>
         </Card>
@@ -100,8 +101,7 @@ export function Settings({ data }: { data: Data }) {
               </select>
             </Row>
           )}
-          <div className="mt-2 flex gap-3 rounded-xl bg-zinc-50 p-3.5 text-[13px] leading-relaxed text-zinc-600">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-zinc-900" />
+          <div className="mt-2 text-[13px] leading-relaxed text-zinc-600">
             <p>Walleft will never ask for your OTP, PIN, MPIN or bank login. Anyone who does is a scammer. {synced ? 'Your entries are visible only to you when signed in. The PIN stays on this device.' : 'Your data stays on this device.'}</p>
           </div>
         </Card>
@@ -109,9 +109,9 @@ export function Settings({ data }: { data: Data }) {
         <Card>
           <CardHeader title="Backup" subtitle={synced ? 'Your entries are saved in your account. A backup file is still handy to keep.' : 'Your data lives only on this device. Save a backup now and then, or sign in to keep it in your account.'} />
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" kind="outline" onClick={async () => download(await exportJson(), `walleft-backup-${today()}.json`)}><Download className="h-3.5 w-3.5" />Save backup</Button>
-            <Button size="sm" kind="outline" onClick={async () => download(await exportCsv(), `walleft-${today()}.csv`)}><FileSpreadsheet className="h-3.5 w-3.5" />Export CSV</Button>
-            <Button size="sm" kind="ghost" onClick={() => file.current?.click()}><Upload className="h-3.5 w-3.5" />Restore from backup</Button>
+            <Button size="sm" kind="outline" onClick={async () => download(await exportJson(), `walleft-backup-${today()}.json`)}>Save backup</Button>
+            <Button size="sm" kind="outline" onClick={async () => download(await exportCsv(), `walleft-${today()}.csv`)}>Export CSV</Button>
+            <Button size="sm" kind="ghost" onClick={() => file.current?.click()}>Restore from backup</Button>
           </div>
           <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={async (e) => {
             const f = e.target.files?.[0]
@@ -136,14 +136,14 @@ export function Settings({ data }: { data: Data }) {
             : <Button size="sm" kind="outline" onClick={() => startDemo()}>Explore with sample data</Button>}
         </Card>
 
-        <Card className="border-red-200/70">
+        <Card>
           <CardHeader title="Erase everything" subtitle="Deletes all accounts, entries, plans and settings from this device. If you're signed in, this also signs you out; your account keeps its entries. Type ERASE to confirm." />
           <div className="flex gap-2">
             <input className={`${inputCls} md:max-w-xs`} value={confirmWipe} onChange={(e) => setConfirmWipe(e.target.value)} placeholder="ERASE" aria-label="Type ERASE to confirm" />
-            <Button kind="danger" disabled={confirmWipe !== 'ERASE'} onClick={() => eraseDevice()}><Trash2 className="h-4 w-4" />Erase</Button>
+            <Button kind="danger" disabled={confirmWipe !== 'ERASE'} onClick={() => eraseDevice()}>Erase</Button>
           </div>
         </Card>
-        <p className="pb-4 text-center text-xs text-zinc-400">Walleft v2 · Works offline</p>
+        <p className="text-[13px] text-zinc-500">Walleft v2. Works offline.</p>
       </div>
 
       <PinSheet open={pinSheet} onClose={() => setPinSheet(false)} data={data} onDone={setMsg} />

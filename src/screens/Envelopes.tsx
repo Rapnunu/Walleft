@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Lock, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { closeEnvelope, moveMoney, moveToSavings, setAside } from '../actions'
 import { db, stamp } from '../db'
 import type { Data } from '../useData'
@@ -36,41 +36,39 @@ export function Envelopes({ data, onAdd }: { data: Data; onAdd: (preset: AddPres
 
   return (
     <div>
-      <PageHeader title="Envelopes" subtitle="Give your money a job, so bills money isn't spent on something else"
-        action={started && <Button className="shrink-0 whitespace-nowrap" onClick={() => setDivide(true)}><Plus className="h-4 w-4" strokeWidth={2.5} />Set aside</Button>} />
+      <PageHeader title="Envelopes" action={started && <Button className="shrink-0 whitespace-nowrap" onClick={() => setDivide(true)}><Plus className="h-4 w-4" strokeWidth={2.5} />Set aside</Button>} />
 
-      <section className="mb-4 rounded-3xl bg-zinc-950 p-6 text-white md:mb-5 md:p-7">
-        <p className="text-[13px] text-zinc-400">{unassigned < 0 ? 'Set aside more than you have' : 'Not set aside yet'}</p>
-        <Money value={Math.abs(unassigned)} hide={hide} animate className={`mt-2 block text-4xl font-semibold tracking-tight md:text-5xl ${unassigned < 0 ? 'text-amber-300' : ''}`} />
-        <p className="mt-2 text-sm text-zinc-400">
+      <section className="mb-10">
+        <p className="text-[15px] text-zinc-600">{unassigned < 0 ? 'Set aside more than you have' : 'Not set aside yet'}</p>
+        <Money value={Math.abs(unassigned)} hide={hide} className={`mt-1 block text-5xl font-semibold tracking-[-0.035em] md:text-6xl ${unassigned < 0 ? 'text-red-600' : ''}`} />
+        <p className="mt-3 text-[15px] text-zinc-600">
           {unassigned < 0
             ? 'Take money out of an envelope so they match your real money.'
             : <><Money value={data.inEnvelopes} hide={hide} /> of your <Money value={data.everyday} hide={hide} /> everyday money is in envelopes.</>}
         </p>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-5 lg:gap-5">
-        <Card className="lg:col-span-3">
+      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <Card>
           <CardHeader title="Your envelopes" subtitle={started ? 'Spending in a category comes out of its envelope' : undefined} />
           {started ? (
-            <ul className="-mx-2">
+            <ul className="divide-y divide-zinc-200">
               {envelopes.map((e) => <EnvelopeRow key={e.category.id} e={e} hide={hide} onClick={() => setOpen(e.category.id)} />)}
             </ul>
           ) : (
             <div className="space-y-4 text-sm leading-relaxed text-zinc-600">
               <p>An envelope holds money for one thing, like bills, medical or transport. When you log an expense, it comes out of that envelope, so you always see what is left for each.</p>
               <p>Your money stays in the same accounts. Envelopes only show what it is for.</p>
-              <Button onClick={() => setDivide(true)}>Set up envelopes <ArrowRight className="h-4 w-4" /></Button>
+              <Button onClick={() => setDivide(true)}>Set up envelopes</Button>
             </div>
           )}
         </Card>
 
-        <Card className="self-start lg:col-span-2">
-          <CardHeader title="Savings" subtitle="Kept out of your daily limit"
-            action={<span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><Lock className="h-4 w-4" aria-hidden="true" /></span>} />
-          <Money value={data.savings} hide={hide} animate className="block text-2xl font-semibold tracking-tight" />
+        <Card className="self-start">
+          <CardHeader title="Savings" subtitle="Kept out of your daily limit" />
+          <Money value={data.savings} hide={hide} className="block text-2xl font-semibold" />
           {savings.length > 0 ? (
-            <ul className="mt-3 divide-y divide-zinc-100">
+            <ul className="mt-3 divide-y divide-zinc-200">
               {savings.map((a) => (
                 <li key={a.id} className="flex items-center gap-3 py-2.5">
                   <AccountIcon type={a.type} />
@@ -81,7 +79,7 @@ export function Envelopes({ data, onAdd }: { data: Data; onAdd: (preset: AddPres
             </ul>
           ) : <p className="mt-2 text-sm text-zinc-500">No savings account yet. Your first move creates one.</p>}
           {data.savings > 0 && <Advice data={data} />}
-          <div className="mt-3 flex gap-2">
+          <div className="mt-5 flex gap-2">
             <Button className="flex-1" onClick={() => setSave(true)}>Add to savings</Button>
             {data.savings > 0 && <Button kind="outline" className="flex-1" onClick={useSome}>Use some</Button>}
           </div>
@@ -103,12 +101,12 @@ function Advice({ data }: { data: Data }) {
     ? `At most 10% of your savings a month, always leaving ${m(advice.cushion)}, about a month of your spending, for emergencies.`
     : 'At most 10% of your savings a month. Once you have two weeks of entries, Walleft also keeps a month of your spending untouched.'
   return (
-    <div className="mt-2 rounded-xl bg-emerald-50 px-3.5 py-3 text-[13px] leading-relaxed text-emerald-900">
+    <div className="mt-3 text-sm leading-relaxed">
       <p className="font-medium">
         {advice.left > 0 ? <>If you need it, use up to <span className="num font-semibold">{m(advice.left)}</span> this month</>
           : advice.limit > 0 ? "You've used what we recommend for this month" : 'Best to leave your savings alone for now'}
       </p>
-      <p className="mt-1 text-emerald-800">{why}{advice.used > 0 && ` You took out ${m(advice.used)} this month.`}</p>
+      <p className="mt-1 text-zinc-600">{why}{advice.used > 0 && ` You took out ${m(advice.used)} this month.`}</p>
     </div>
   )
 }
@@ -120,20 +118,20 @@ function EnvelopeRow({ e, hide, onClick }: { e: EnvelopeStatus; hide: boolean; o
   const left = toGo(e)
   return (
     <li>
-      <button onClick={onClick} className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left hover:bg-zinc-50">
+      <button onClick={onClick} className="flex w-full items-center gap-4 py-3.5 text-left hover:bg-zinc-50">
         <CatIcon category={e.category} />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-sm font-medium">{e.category.name}</span>
+            <span className="truncate text-[15px]">{e.category.name}</span>
             <span className={`num shrink-0 text-base font-semibold ${e.left < 0 ? 'text-red-600' : ''}`}>{m(Math.max(0, e.left))} <span className="text-xs font-normal text-zinc-500">left</span></span>
           </span>
           {goal > 0 && (
-            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-zinc-100" aria-hidden="true">
-              <span className="anim-grow-x block h-1.5 rounded-full bg-zinc-900" style={{ width: `${share * 100}%` }} />
+            <span className="mt-2 block h-1 bg-zinc-200" aria-hidden="true">
+              <span className="block h-1 bg-zinc-900" style={{ width: `${share * 100}%` }} />
             </span>
           )}
           {(e.left < 0 || goal > 0) && (
-            <span className={`mt-1 block text-xs ${e.left < 0 ? 'text-red-600' : 'text-zinc-500'}`}>
+            <span className={`mt-1.5 block text-[13px] ${e.left < 0 ? 'text-red-600' : 'text-zinc-500'}`}>
               {e.left < 0 ? `Spent ${m(-e.left)} more than it had` : left > 0 ? `${m(left)} more to set aside for this month's ${m(goal)}` : `This month's ${m(goal)} is set aside`}
             </span>
           )}
@@ -192,7 +190,7 @@ function DivideSheet({ data, onClose }: { data: Data; onClose: () => void }) {
                   <span className="block truncate text-sm font-medium">{c.name}</span>
                   <span className="block text-xs text-zinc-500">
                     {e ? (e.left < 0 ? `${m(-e.left)} over` : `${m(e.left)} left`) : 'Empty'}
-                    {room > 0 && !amounts[c.id] && <> · <button type="button" className="font-medium text-zinc-900 underline underline-offset-2" onClick={() => setAmounts({ ...amounts, [c.id]: String(fromMinor(room)) })}>Add {m(room)}</button></>}
+                    {room > 0 && !amounts[c.id] && <>. <button type="button" className="font-medium text-emerald-600 underline underline-offset-2" onClick={() => setAmounts({ ...amounts, [c.id]: String(fromMinor(room)) })}>Add {m(room)}</button></>}
                   </span>
                 </span>
                 <input inputMode="decimal" aria-label={`Amount for ${c.name}`} placeholder="₱0" value={amounts[c.id] ?? ''}
@@ -246,7 +244,7 @@ function EnvelopeSheet({ e, data, onClose }: { e: EnvelopeStatus; data: Data; on
       <form onSubmit={submit} className="space-y-4">
         <div>
           <p className="text-[13px] text-zinc-500">{e.left < 0 ? 'Spent more than it had by' : 'Left in this envelope'}</p>
-          <p className={`num mt-1 text-3xl font-semibold tracking-tight ${e.left < 0 ? 'text-red-600' : ''}`}>{m(Math.abs(e.left))}</p>
+          <p className={`num mt-1 text-3xl font-semibold ${e.left < 0 ? 'text-red-600' : ''}`}>{m(Math.abs(e.left))}</p>
         </div>
         <Segmented value={mode} onChange={(v) => { setMode(v); setError('') }} options={[{ value: 'in', label: 'Put money in' }, { value: 'out', label: 'Take money out' }]} />
         <div className="grid grid-cols-2 gap-3">
@@ -320,7 +318,7 @@ function SaveSheet({ data, onClose }: { data: Data; onClose: () => void }) {
           <div className="flex flex-wrap gap-2">
             {[10, 20, 30].map((p) => {
               const v = Math.floor((free * p) / 100 / 100) * 100
-              return v > 0 && <Button key={p} size="sm" kind="outline" onClick={() => { setAmount(String(fromMinor(v))); setError('') }}>{p}% · {m(v)}</Button>
+              return v > 0 && <Button key={p} size="sm" kind="outline" onClick={() => { setAmount(String(fromMinor(v))); setError('') }}>{p}%, {m(v)}</Button>
             })}
           </div>
         )}

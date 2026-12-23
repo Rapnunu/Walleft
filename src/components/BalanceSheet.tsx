@@ -46,7 +46,7 @@ export function BalanceSheet({ data, accountId, onPick, onClose }: { data: Data;
 
   const option = (value: string, title: string, hint: string) => (
     <label key={value} className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 text-[13px] leading-relaxed ${chosen === value ? 'border-zinc-900' : 'border-zinc-200'}`}>
-      <input type="radio" name="reason" className="mt-1 h-4 w-4 shrink-0 accent-zinc-900" checked={chosen === value} onChange={() => setReason(value)} />
+      <input type="radio" name="reason" className="mt-1 h-4 w-4 shrink-0 accent-emerald-600" checked={chosen === value} onChange={() => setReason(value)} />
       <span><b className="block text-sm font-medium text-zinc-900">{title}</b><span className="text-zinc-500">{hint}</span></span>
     </label>
   )

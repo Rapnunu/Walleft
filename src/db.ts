@@ -78,9 +78,12 @@ export const DEFAULT_CATEGORIES: { name: string; group: Category['group']; icon:
 ]
 
 export async function seedCategories(): Promise<void> {
-  if ((await db.categories.count()) > 0) return
-  const now = Date.now()
-  await db.categories.bulkAdd(DEFAULT_CATEGORIES.map((c, i) => ({ ...stamp(c), createdAt: now + i, updatedAt: now + i })))
+  // One transaction, so two calls at once (two tabs opening) can't both see an empty table and add every category twice.
+  await db.transaction('rw', db.categories, async () => {
+    if ((await db.categories.count()) > 0) return
+    const now = Date.now()
+    await db.categories.bulkAdd(DEFAULT_CATEGORIES.map((c, i) => ({ ...stamp(c), createdAt: now + i, updatedAt: now + i })))
+  })
 }
 
 export async function wipeAll(): Promise<void> {

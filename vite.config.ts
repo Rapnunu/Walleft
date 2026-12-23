@@ -29,8 +29,8 @@ export default defineConfig({
         name: 'Walleft',
         short_name: 'Walleft',
         description: 'Know what you can safely spend today and what next week looks like.',
-        theme_color: '#09090b',
-        background_color: '#fafafa',
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',
         icons: [
@@ -40,7 +40,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,woff2,webmanifest}'],
         navigateFallback: '/index.html',
         skipWaiting: true,
         clientsClaim: true,
