@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil, Plus } from 'lucide-react'
+import { Pencil, Plus, Scale } from 'lucide-react'
 import { BalanceSheet } from '../components/BalanceSheet'
 import { db, stamp } from '../db'
 import { useOnce } from '../lib/useOnce'
@@ -23,45 +23,47 @@ export function Accounts({ data, onOpen }: { data: Data; onOpen: (accountId: str
   const archived = data.accounts.filter((a) => a.archived)
   return (
     <div>
-      <PageHeader title="Accounts" action={<Button onClick={() => setEditing('new')}><Plus className="h-4 w-4" strokeWidth={2.5} /><span className="hidden sm:inline">Add account</span><span className="sm:hidden">Add</span></Button>} />
-      <section className="mb-10">
-        <p className="text-[15px] text-zinc-600">Total balance in pesos</p>
-        <Money value={data.total} hide={hide} className="mt-1 block text-5xl font-semibold tracking-[-0.035em] md:text-6xl" />
+      <PageHeader title="Accounts" subtitle="Cash, e-wallets, banks and savings"
+        action={<Button onClick={() => setEditing('new')}><Plus className="h-4 w-4" strokeWidth={2.5} /><span className="hidden sm:inline">Add account</span><span className="sm:hidden">Add</span></Button>} />
+      <section className="mb-4 rounded-3xl bg-zinc-950 p-6 text-white md:mb-5 md:p-7">
+        <p className="text-[13px] text-zinc-400">Total balance in pesos</p>
+        <Money value={data.total} hide={hide} animate className="mt-2 block text-4xl font-semibold tracking-tight md:text-5xl" />
+        <p className="mt-2 text-sm text-zinc-400">Across {active.length} account{active.length === 1 ? '' : 's'}</p>
         {active.length > 0 && (
-          <button onClick={() => setChecking(active[0].id)} className="mt-4 text-[15px] font-semibold text-emerald-600 underline underline-offset-2 hover:text-emerald-700">
-            Does this match your real money?
+          <button onClick={() => setChecking(active[0].id)} className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl bg-white/10 px-3.5 text-[13px] font-medium text-white hover:bg-white/20">
+            <Scale className="h-4 w-4" />Does this match your real money?
           </button>
         )}
       </section>
-      <ul className="divide-y divide-zinc-200 border-b border-t border-b-zinc-200 border-t-zinc-900">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
         {active.map((a) => {
           const bal = data.balances[a.id] ?? 0
           return (
-            <li key={a.id} className="flex items-center hover:bg-zinc-50">
-              <button className="flex min-w-0 flex-1 items-center gap-4 py-4 text-left" onClick={() => onOpen(a.id)} aria-label={`${a.name} history`}>
+            <li key={a.id} className="flex items-center rounded-2xl border border-zinc-200/80 bg-white pr-2 transition hover:border-zinc-300">
+              <button className="flex min-w-0 flex-1 items-center gap-3 p-4 text-left" onClick={() => onOpen(a.id)} aria-label={`${a.name} history`}>
                 <AccountIcon type={a.type} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px]">{a.name}</span>
-                  <span className="block text-[13px] text-zinc-500">{typeLabel(a.type)}{a.currency !== BASE ? ` in ${a.currency}` : ''}</span>
+                  <span className="block truncate text-sm font-medium">{a.name}</span>
+                  <span className="block text-xs text-zinc-500">{typeLabel(a.type)}{a.currency !== BASE ? ` · ${a.currency}` : ''}</span>
                 </span>
                 <span className="text-right">
-                  <Money value={bal} currency={a.currency} hide={hide} className={`block text-base font-semibold ${bal < 0 ? 'text-red-600' : ''}`} />
+                  <Money value={bal} currency={a.currency} hide={hide} animate className={`block text-base font-semibold ${bal < 0 ? 'text-red-600' : ''}`} />
                   {a.currency !== BASE && <span className="block text-xs text-zinc-500">≈ <Money value={toBase(bal, a.currency, rateOf(data.rates, a.currency))} hide={hide} /></span>}
                 </span>
               </button>
-              <button className="ml-2 p-2 text-zinc-400 hover:text-zinc-900" aria-label={`Edit ${a.name}`} onClick={() => setEditing(a)}>
+              <button className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900" aria-label={`Edit ${a.name}`} onClick={() => setEditing(a)}>
                 <Pencil className="h-4 w-4" />
               </button>
             </li>
           )
         })}
       </ul>
-      <p className="mt-4 text-[13px] text-zinc-500">Tap an account to see its history.</p>
+      <p className="mt-4 text-center text-xs text-zinc-500">Tap an account to see its history.</p>
       {archived.length > 0 && (
-        <section className="mt-10 border-t border-zinc-900 pt-4">
-          <h2 className="text-[17px] font-semibold">Archived</h2>
+        <section className="mt-6">
+          <h2 className="text-[13px] font-medium text-zinc-700">Archived</h2>
           <p className="mt-0.5 text-[13px] text-zinc-500">Not counted in your balance or daily limit. Tap one to bring it back.</p>
-          <ul className="mt-3 flex flex-wrap gap-2">
+          <ul className="mt-2 flex flex-wrap gap-2">
             {archived.map((a) => <li key={a.id}><Button size="sm" kind="outline" onClick={() => setEditing(a)}>{a.name}</Button></li>)}
           </ul>
         </section>
@@ -106,7 +108,7 @@ function AccountForm({ open, onClose, onCheck, account, data }: { open: boolean;
           <div className="flex flex-wrap gap-2">
             {TYPES.map((t) => (
               <button type="button" key={t.value} onClick={() => setType(t.value)}
-                className={`inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-[13px] font-medium transition ${type === t.value ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-zinc-300 bg-white text-zinc-700 hover:border-zinc-900'}`}>
+                className={`inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-[13px] font-medium transition ${type === t.value ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300'}`}>
                 {t.label}
               </button>
             ))}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Cloud, CloudOff, LogOut, RefreshCw, Trash2 } from 'lucide-react'
+import { Cloud, CloudOff, LogOut, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { chooseLink, cancelLink, deleteAccount, getAccountState, onAccountState, signIn, signOut, syncNow, type AccountState } from '../cloud/account'
 import { friendlyError, requestPasswordReset, resetPassword, sendVerification } from '../cloud/neon'
 import { toast } from '../lib/toast'
@@ -97,12 +97,13 @@ export function AuthSheet({ open, onClose, initialMode = 'sign-in' }: { open: bo
         )}
         {mode === 'sign-up' && (
           <label className="flex items-start gap-2.5 text-[13px] leading-relaxed text-zinc-600">
-            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-600" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-zinc-900" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
             <span>I’ve read the <button type="button" className="font-medium text-zinc-900 underline underline-offset-2" onClick={() => setPrivacy(true)}>privacy notice</button>.</span>
           </label>
         )}
         {(mode === 'sign-up' || mode === 'sign-in') && (
-          <div className="text-[13px] leading-relaxed text-zinc-600">
+          <div className="flex gap-2.5 rounded-xl bg-zinc-50 p-3 text-[12.5px] leading-relaxed text-zinc-600">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-zinc-900" />
             <p>Walleft will never ask for your OTP, PIN or bank login.</p>
           </div>
         )}
@@ -210,7 +211,7 @@ export function AccountCard() {
       {acc.error && <div className="mb-3"><Notice tone="warning">{acc.error}</Notice></div>}
       {signedIn ? (
         <>
-          <div className="flex items-center gap-3 border-y border-zinc-200 py-3.5">
+          <div className="flex items-center gap-3 rounded-xl bg-zinc-50 p-3.5">
             {acc.status === 'offline' ? <CloudOff className="h-5 w-5 shrink-0 text-zinc-500" /> : <Cloud className="h-5 w-5 shrink-0 text-zinc-900" />}
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{acc.email}</p>

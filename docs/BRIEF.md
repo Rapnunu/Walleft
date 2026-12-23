@@ -34,6 +34,7 @@ Transfers between accounts are never income or spending. A credit card works as 
 - **Moves to savings and card payments can't repeat.**
 - **Nothing explains how to set up a credit card or a debt.**
 - **Likely income counts in full**, the same as sure income.
+- **Some small grey and green text is too faint** (contrast 2.6 to 4.4; the standard is 4.5).
 - **Not tested with real people or real balances yet.** The rules are tested with made-up amounts only.
 
 ## 3. Later, after real use
@@ -52,18 +53,7 @@ Transfers between accounts are never income or spending. A credit card works as 
 - The steps under "How this is worked out" always add up to the number shown.
 - Savings are never suggested for everyday spending.
 - Every calculation fix comes with a test. See `reliability.test.ts` and `reallife.test.ts`.
-- Keep the minimalist design and the simple navigation.
-
-## How it looks
-
-Walleft looks like a clean account statement. Colours, corners and the typeface are set once in `src/index.css`.
-
-- White page, ink text, thin rules between rows. No boxed cards, no tinted icon tiles, no dark hero panel.
-- One green, from the logo: money coming in, and things you can press. Red is only for being over or short.
-- Archivo, because its ₱ is drawn properly and its figures line up.
-- A list of dated things shows the date first, not an icon.
-- Nothing animates on opening a screen. The daily limit counts only when an entry changes it.
-- Small text has a contrast of at least 4.5 on its background.
+- Keep the current design (black panel, white cards, category icons) and the simple navigation. Advice is plain text, not a coloured box.
 
 ## 30-day test
 

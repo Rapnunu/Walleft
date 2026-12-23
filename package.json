@@ -16,7 +16,7 @@
     "vercel-build": "node scripts/migrate.mjs && npm run build"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/geist": "^5.3.1",
     "@neon/neon-js": "^0.10.3",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",

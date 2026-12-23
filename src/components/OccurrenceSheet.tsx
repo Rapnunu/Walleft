@@ -26,7 +26,7 @@ export function OccurrenceSheet({ occ, onClose, onEdit, data }: { occ: Occurrenc
   return (
     <Sheet open onClose={onClose} title={p.name}>
       <p className="text-sm text-zinc-500">
-        {p.type === 'income' ? 'Income' : 'Expense'}, {REPEAT_LABELS[p.repeat].toLowerCase()}, {acct?.name ?? 'no account'}, {occ.overdue ? `was due ${label(occ.date)}` : label(occ.date)}
+        {p.type === 'income' ? 'Income' : 'Expense'} · {REPEAT_LABELS[p.repeat]} · {acct?.name ?? 'No account'} · {occ.overdue ? `was due ${label(occ.date)}` : label(occ.date)}
       </p>
       <form className="mt-4 space-y-4" onSubmit={(e) => { e.preventDefault(); once(async () => { if (minor > 0) { const { undo } = await markDone(occ, minor, { rate: data.rates[p.currency], keepRest }); toast(income ? 'Marked as received' : 'Marked as paid', undo); onClose() } }) }}>
         <Field label={`Actual amount (${p.currency})`} hint="Change it if the real amount was different.">
@@ -34,7 +34,7 @@ export function OccurrenceSheet({ occ, onClose, onEdit, data }: { occ: Occurrenc
         </Field>
         {partly && (
           <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-zinc-100 px-3.5 py-3 text-[13px] leading-relaxed text-zinc-700">
-            <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-emerald-600" checked={keepRest} onChange={(e) => setKeep(e.target.checked)} />
+            <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-zinc-900" checked={keepRest} onChange={(e) => setKeep(e.target.checked)} />
             <span><b>The other {formatMoney(rest, p.currency)} is still {income ? 'coming' : 'to be paid'}.</b> {income ? 'It stays on your plan and counts once you receive it.' : 'It stays on your plan, and your daily limit keeps holding money for it.'}</span>
           </label>
         )}

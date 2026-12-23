@@ -1,58 +1,61 @@
-@import "@fontsource-variable/archivo";
+@import "@fontsource-variable/geist";
 @import "tailwindcss";
 
-/*
- * Walleft's look: a clean account statement. White page, ink text, thin rules between rows,
- * and one green, taken from the logo, for money coming in and for things you can press.
- * The neutral and corner scales below replace Tailwind's defaults, so the usual class names pick them up.
- */
 @theme {
-  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-
-  --color-zinc-50: #f5f6f3;
-  --color-zinc-100: #eceee9;
-  --color-zinc-200: #dcdfd8;
-  --color-zinc-300: #bfc5bb;
-  --color-zinc-400: #676e64;
-  --color-zinc-500: #596056;
-  --color-zinc-600: #475045;
-  --color-zinc-700: #363d34;
-  --color-zinc-800: #252b24;
-  --color-zinc-900: #171c17;
-  --color-zinc-950: #0f130f;
-
-  --color-emerald-50: #edf5ef;
-  --color-emerald-600: #0b6b3f;
-  --color-emerald-700: #095a35;
-  --color-emerald-800: #07472a;
-  --color-emerald-900: #05361f;
-  --color-red-600: #b42318;
-  --color-red-700: #96190f;
-
-  --radius-md: 3px;
-  --radius-lg: 4px;
-  --radius-xl: 6px;
-  --radius-2xl: 8px;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 html, body, #root { height: 100%; }
 body {
-  @apply bg-white text-zinc-900 antialiased;
+  @apply bg-zinc-50 text-zinc-900 antialiased;
+  font-feature-settings: "ss01", "cv11";
   -webkit-tap-highlight-color: transparent;
 }
-.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-::selection { background: rgb(11 107 63 / 0.18); }
+.num { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+::selection { background: rgb(24 24 27 / 0.12); }
 
-/* Motion only where something changes: a sheet opening, a message, a wrong PIN. */
+/* Motion: short, soft, and off when the device asks for reduced motion. */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes sheet-up { from { transform: translateY(24px); } to { transform: none; } }
+@keyframes sheet-up { from { opacity: 0.6; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-6px); } 40%, 60% { transform: translateX(6px); } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0); } }
 
-.anim-fade { animation: fade-in 0.15s ease-out both; }
-.anim-sheet { animation: sheet-up 0.2s ease-out both; }
-@media (min-width: 640px) { .anim-sheet { animation: none; } }
+:root { --ease-out: cubic-bezier(0.22, 0.8, 0.3, 1); }
+
+/* Each screen's sections rise in one after another when you open it. */
+.screen > * > * { animation: rise 0.42s var(--ease-out) both; }
+.screen > * > *:nth-child(2) { animation-delay: 50ms; }
+.screen > * > *:nth-child(3) { animation-delay: 100ms; }
+.screen > * > *:nth-child(4) { animation-delay: 150ms; }
+.screen > * > *:nth-child(n + 5) { animation-delay: 200ms; }
+
+.anim-fade { animation: fade-in 0.2s ease-out both; }
+.anim-sheet { animation: sheet-up 0.32s var(--ease-out) both; }
+@media (min-width: 640px) { .anim-sheet { animation-name: pop-in; animation-duration: 0.24s; } }
+.anim-grow-x { transform-origin: left center; animation: grow-x 0.7s var(--ease-out) both; animation-delay: 120ms; }
+.anim-bar { transform-box: fill-box; transform-origin: bottom; animation: grow-y 0.55s var(--ease-out) both; }
+.anim-reveal { animation: reveal 0.9s var(--ease-out) both; animation-delay: 100ms; }
 .anim-shake { animation: shake 0.4s ease-in-out; }
+.anim-toast { animation: toast-in 0.28s var(--ease-out) both; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Loading placeholders */
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.skeleton {
+  background: linear-gradient(90deg, rgb(228 228 231 / 0.7) 30%, rgb(244 244 245) 50%, rgb(228 228 231 / 0.7) 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-dark {
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.08) 30%, rgb(255 255 255 / 0.16) 50%, rgb(255 255 255 / 0.08) 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
 }
