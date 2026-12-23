@@ -83,6 +83,21 @@ export function upcoming(items: Planned[], today: Day, to: Day, lookbackDays?: n
 
 /** Bills like electricity change a little each time, so a match may differ by a quarter. */
 const SIMILAR_AMOUNT = 0.25
+export const isSimilar = (amount: number, planned: number): boolean => Math.abs(amount - planned) <= planned * SIMILAR_AMOUNT
+
+export interface PlanLink { planned: Planned; date: Day }
+
+/** The unrecorded occurrences `items` have near `date`, closest amount first, then closest day. */
+function openNear(items: Planned[], amount: number, date: Day, days: number): PlanLink[] {
+  const out: PlanLink[] = []
+  for (const p of items) {
+    if (p.deleted) continue
+    for (const d of occurrences(p, addDays(date, -days), addDays(date, days))) if (!p.handled.includes(d)) out.push({ planned: p, date: d })
+  }
+  const off = (l: PlanLink) => Math.abs(l.planned.amount - amount)
+  const away = (l: PlanLink) => Math.abs(diffDays(l.date, date))
+  return out.sort((x, y) => off(x) - off(y) || away(x) - away(y))
+}
 
 /**
  * When income or an expense is logged by hand, find the planned item it stands for:
@@ -94,19 +109,34 @@ export function findPlannedMatch(
   items: Planned[],
   t: { type: string; amount: number; accountId: string; categoryId?: string; date: Day },
   windowDays = 3,
-): { planned: Planned; date: Day } | null {
+): PlanLink | null {
   if ((t.type !== 'income' && t.type !== 'expense') || !t.categoryId) return null
-  let best: { planned: Planned; date: Day; dist: number } | null = null
-  for (const p of items) {
-    if (p.deleted || p.type !== t.type || p.accountId !== t.accountId || p.categoryId !== t.categoryId) continue
-    if (Math.abs(t.amount - p.amount) > p.amount * SIMILAR_AMOUNT) continue
-    for (const d of occurrences(p, addDays(t.date, -windowDays), addDays(t.date, windowDays))) {
-      if (p.handled.includes(d)) continue
-      const dist = Math.abs(diffDays(d, t.date))
-      if (!best || dist < best.dist) best = { planned: p, date: d, dist }
-    }
-  }
-  return best && { planned: best.planned, date: best.date }
+  const same = items.filter((p) => p.type === t.type && p.accountId === t.accountId && p.categoryId === t.categoryId && isSimilar(t.amount, p.amount))
+  return openNear(same, t.amount, t.date, windowDays)[0] ?? null
+}
+
+/**
+ * A planned item the entry might be for, to ask the person about: like a match, but any
+ * amount (half a salary) or account (rent paid from another wallet) will do.
+ */
+export function findPlannedGuess(
+  items: Planned[],
+  t: { type: string; amount: number; currency: string; categoryId?: string; date: Day },
+  today: Day,
+): PlanLink | null {
+  if ((t.type !== 'income' && t.type !== 'expense') || !t.categoryId) return null
+  const same = items.filter((p) => !p.deleted && p.type === t.type && p.currency === t.currency && p.categoryId === t.categoryId)
+  const near = openNear(same, t.amount, t.date, 3)[0]
+  if (near) return near
+  const late = upcoming(same, today, today).at(-1)
+  return late ? { planned: late.planned, date: late.date } : null
+}
+
+/** Planned items on an account that could explain why its real balance is off by `amount`. */
+export function explainsDifference(items: Planned[], type: 'income' | 'expense', accountId: string, amount: number, today: Day): PlanLink[] {
+  return upcoming(items, today, addDays(today, 3))
+    .filter((o) => o.planned.type === type && o.planned.accountId === accountId && isSimilar(amount, o.planned.amount))
+    .map((o) => ({ planned: o.planned, date: o.date }))
 }
 
 const STEP_DAYS: Record<Repeat, number> = { none: 0, weekly: 7, biweekly: 14, semimonthly: 15, monthly: 30 }

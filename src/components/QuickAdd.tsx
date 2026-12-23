@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { addTxn, deleteTxn, updateTxn } from '../actions'
 import { toast } from '../lib/toast'
 import type { Data } from '../useData'
-import { today } from '../lib/dates'
+import { label, today } from '../lib/dates'
 import { formatMoney, fromMinor, toBase, toMinor } from '../lib/money'
 import { drawsFrom } from '../lib/envelopes'
+import { recentEntries } from '../lib/recent'
+import { findPlannedGuess, findPlannedMatch, isSimilar } from '../lib/schedule'
 import type { Txn, TxnType } from '../lib/types'
 import { Button, Field, inputCls, Notice, Segmented, Sheet } from './ui'
 import { CatIcon } from './icons'
@@ -33,6 +35,8 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
   const [rate, setRate] = useState('')
   const [error, setError] = useState('')
   const [useSavings, setUseSavings] = useState(false)
+  // Whether this is for a planned item. Until the person says, only a clear match counts.
+  const [linked, setLinked] = useState<boolean | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -47,7 +51,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
       setAccountId(preset?.accountId ?? fallback); setToAccountId(preset?.toAccountId ?? ''); setToAmount('')
       setDate(today()); setNote(preset?.note ?? ''); setRate('')
     }
-    setError(''); setUseSavings(false)
+    setError(''); setUseSavings(false); setLinked(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
@@ -68,6 +72,23 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
   const before = envelope ? envelope.left + (editing && editing.categoryId === categoryId && drawsFrom(envelope.category.envelope!, editing, data.today) ? toBase(editing.amount, editing.currency, editing.fxRateToPhp ?? data.rates[editing.currency]) : 0) : 0
   const after = before - (account ? toBase(toMinor(amount || '0'), account.currency, foreign ? Number(rate) || data.rates[account.currency] : undefined) : 0)
   const m = (v: number) => formatMoney(v, 'PHP', { hide: data.settings.hideBalances })
+
+  const typed = toMinor(amount || '0')
+  const entry = { type, amount: typed, currency: account?.currency ?? 'PHP', accountId: account?.id ?? '', categoryId, date }
+  const match = !editing && typed > 0 ? findPlannedMatch(data.planned, entry) : null
+  const guess = match ?? (!editing && typed > 0 ? findPlannedGuess(data.planned, entry, data.today) : null)
+  const forPlan = guess !== null && (linked ?? match !== null)
+  const rest = guess ? guess.planned.amount - typed : 0
+  const keepRest = guess !== null && rest > 0 && !isSimilar(typed, guess.planned.amount)
+
+  const again = useMemo(() => {
+    const cats = new Set(data.categories.map((c) => c.id)), accts = new Set(data.accounts.filter((a) => !a.archived).map((a) => a.id))
+    return recentEntries(data.txns.filter((t) => cats.has(t.categoryId ?? '') && accts.has(t.accountId)), type, data.today)
+  }, [data.txns, data.categories, data.accounts, data.today, type])
+  const offerAgain = !editing && !preset && again.length > 0
+  function fill(t: Txn) {
+    setAmount(String(fromMinor(t.amount))); setCategoryId(t.categoryId); setAccountId(t.accountId); setNote(t.note ?? ''); setRate(''); setLinked(null); setError('')
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
@@ -90,8 +111,8 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
     if (cross && !row.toAmount) return setError(`Enter how much ${toAccount!.name} received.`)
     if (editing) { await updateTxn(editing.id, row); toast('Entry updated') }
     else {
-      const matched = await addTxn(row)
-      toast(matched ? `Saved and matched to ${matched}` : type === 'income' ? 'Income saved' : type === 'transfer' ? 'Transfer saved' : 'Expense saved')
+      const { matched, undo } = await addTxn(row, forPlan && guess ? { ...guess, keepRest } : null)
+      toast(matched ? `Saved for ${matched}` : type === 'income' ? 'Income saved' : type === 'transfer' ? 'Transfer saved' : 'Expense saved', undo)
     }
     localStorage.setItem(LAST_ACCOUNT, account.id)
     onClose()
@@ -103,7 +124,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
         <p className="text-sm text-zinc-600">Add an account first, like Cash or GCash.</p>
       ) : (
         <form onSubmit={save} className="space-y-4">
-          <Segmented value={type} onChange={(v) => { setType(v); setCategoryId(undefined) }} options={[
+          <Segmented value={type} onChange={(v) => { setType(v); setCategoryId(undefined); setLinked(null) }} options={[
             { value: 'expense', label: 'Spent' }, { value: 'income', label: 'Received' }, { value: 'transfer', label: 'Move' },
           ]} />
           <div className="flex items-baseline gap-2 border-b border-zinc-200 pb-3 focus-within:border-zinc-900">
@@ -113,10 +134,27 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
               className="num w-full bg-transparent text-[40px] font-semibold tracking-tight outline-none placeholder:text-zinc-300" />
           </div>
 
+          {offerAgain && (
+            <div>
+              <p className="mb-2 text-[13px] font-medium text-zinc-700">Add again</p>
+              <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6">
+                {again.map((t) => {
+                  const c = data.categories.find((x) => x.id === t.categoryId)
+                  return (
+                    <button type="button" key={t.id} onClick={() => fill(t)}
+                      className="inline-flex h-10 max-w-[14rem] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white pl-1.5 pr-3 text-[13px] font-medium text-zinc-700 transition hover:border-zinc-300">
+                      <CatIcon category={c} size="sm" /><span className="truncate">{t.note || c?.name}</span><span className="num text-zinc-500">{formatMoney(t.amount, t.currency)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           {type !== 'transfer' && (
             <div className="flex flex-wrap gap-2">
               {cats.map((c) => (
-                <button type="button" key={c.id} onClick={() => setCategoryId(c.id)} aria-pressed={categoryId === c.id}
+                <button type="button" key={c.id} onClick={() => { setCategoryId(c.id); setLinked(null) }} aria-pressed={categoryId === c.id}
                   className={`inline-flex h-9 items-center gap-2 rounded-xl border pl-1.5 pr-3 text-[13px] font-medium transition ${categoryId === c.id ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300'}`}>
                   <CatIcon category={c} size="sm" />{c.name}
                 </button>
@@ -124,6 +162,15 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
             </div>
           )}
 
+          {guess && (
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-zinc-100 px-3.5 py-3 text-[13px] leading-relaxed text-zinc-700">
+              <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-zinc-900" checked={forPlan} onChange={(e) => setLinked(e.target.checked)} />
+              <span>
+                <b>This is for {guess.planned.name}</b> ({formatMoney(guess.planned.amount, guess.planned.currency)}, {guess.date < data.today ? 'was due' : 'due'} {label(guess.date, data.today).replace(/^(Today|Tomorrow|Yesterday)$/, (s) => s.toLowerCase())}).
+                {forPlan && keepRest && <> The other {formatMoney(rest, guess.planned.currency)} stays on your plan.</>}
+              </span>
+            </label>
+          )}
           {type === 'expense' && data.categories.find((c) => c.id === categoryId)?.group === 'savings' && (
             <Notice>Saving this money? Use Move and pick a savings account, so it stays in your total. Spent takes it out.</Notice>
           )}
@@ -187,7 +234,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
           )}
           {error && <Notice tone="error">{error}</Notice>}
           <div className="flex gap-2">
-            {editing && <Button kind="outline" onClick={async () => { await deleteTxn(editing); toast('Entry deleted'); onClose() }} className="text-red-600">Delete</Button>}
+            {editing && <Button kind="outline" onClick={async () => { toast('Entry deleted', await deleteTxn(editing)); onClose() }} className="text-red-600">Delete</Button>}
             <Button type="submit" className="flex-1">Save</Button>
           </div>
         </form>

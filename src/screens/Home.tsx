@@ -71,6 +71,9 @@ export function Home({ data, onTip, onPlan, onEnvelopes, onOccurrence }: { data:
             {late && (
               <p className="mt-4 text-sm leading-relaxed text-zinc-300">{hide ? maskAmounts(late.text) : late.text} <button onClick={() => onTip(late)} className="font-medium text-white underline underline-offset-2">{late.actionLabel}</button></p>
             )}
+            {!safe.nextIncome && !late && settings.periodMode === 'income' && (
+              <p className="mt-4 text-sm leading-relaxed text-zinc-300">No sure income is planned, so your money is spread over the next 30 days. <button onClick={onPlan} className="font-medium text-white underline underline-offset-2">Plan income</button></p>
+            )}
             {safe.extra > 0 && safe.nextIncome && settings.periodMode === 'income' && (
               <p className="mt-4 text-sm leading-relaxed text-zinc-300">Stay within this and about <b className="num font-semibold text-emerald-400">{m(safe.extra)}</b> is still spare a month from now. <button onClick={onEnvelopes} className="font-medium text-white underline underline-offset-2">Save some of it</button></p>
             )}
@@ -90,7 +93,7 @@ export function Home({ data, onTip, onPlan, onEnvelopes, onOccurrence }: { data:
           <EnvelopesCard data={data} m={m} onOpen={onEnvelopes} />
 
           <Card>
-            <CardHeader title="Forecast" subtitle={`${m(data.everyday)} everyday money now, with planned income, bills and about ${m(data.usual ?? safe.dailyLimit)} a day of spending`}
+            <CardHeader title="Forecast" subtitle={`${m(data.everyday)} now, with your plans and about ${m(data.usual ?? safe.dailyLimit)} a day of spending`}
               action={<Segmented className="w-40 shrink-0" value={horizon} onChange={setHorizon} options={[{ value: '7', label: '7D' }, { value: '14', label: '14D' }, { value: '30', label: '30D' }]} />} />
             <ForecastChart days={fc.days} buffer={safe.buffer} hide={hide} today={today} />
           </Card>

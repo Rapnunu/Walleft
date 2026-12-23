@@ -81,22 +81,28 @@ export function buildTips(args: {
     })
   }
 
-  // 2. A planned bill is due within 3 days and its account can't cover it.
-  for (const o of upcoming(planned, today, addDays(today, 3), 0)) {
-    if (o.planned.type !== 'expense') continue
-    const a = acct(o.planned.accountId)
+  // 2. Bills due within 3 days, or late, that their account can't cover together.
+  const due = new Map<string, Occurrence[]>()
+  for (const o of upcoming(planned, today, addDays(today, 3))) {
+    const a = o.planned.type === 'expense' ? acct(o.planned.accountId) : undefined
     if (!a) continue
+    const bills = [...(due.get(a.id) ?? []), o]
+    due.set(a.id, bills)
     const have = balances[a.id] ?? 0
-    if (have >= o.planned.amount) continue
+    const total = bills.reduce((s, x) => s + x.planned.amount, 0)
+    if (have >= total) continue
+    const need = total - have
     const donor = accounts
-      .filter((x) => !x.deleted && !x.archived && x.type !== 'savings' && x.id !== a.id && x.currency === a.currency)
+      .filter((x) => !x.deleted && !x.archived && x.type !== 'savings' && x.id !== a.id && x.currency === a.currency && (balances[x.id] ?? 0) >= need)
       .sort((x, y) => (balances[y.id] ?? 0) - (balances[x.id] ?? 0))[0]
-    const need = o.planned.amount - have
+    const names = bills.length === 1 ? o.planned.name : bills.length === 2 ? `${bills[0].planned.name} and ${o.planned.name}` : `${bills.length} bills`
+    const dueText = bills.length === 1 ? `${o.overdue ? 'was' : 'is'} due ${when(o.date, today)}`
+      : o.date <= today ? 'are due now' : `are due by ${when(o.date, today).replace(/^on /, '')}`
     tips.push({
       key: `bill-short:${o.planned.id}:${o.date}`,
       kind: 'bill-short',
-      text: `${o.planned.name} (${formatMoney(o.planned.amount, a.currency)}) is due ${when(o.date, today)}, but ${a.name} has ${formatMoney(have, a.currency)}.`,
-      actionLabel: donor ? `Move ${formatMoney(need, a.currency)} from ${donor.name}` : 'Add money',
+      text: `${names} (${formatMoney(total, a.currency)}) ${dueText}, but ${a.name} has ${formatMoney(have, a.currency)}.`,
+      actionLabel: donor ? `Move ${formatMoney(need, a.currency)} from ${donor.name}` : 'See plan',
       action: donor
         ? { kind: 'add', preset: { type: 'transfer', amount: need, accountId: donor.id, toAccountId: a.id } }
         : { kind: 'plan' },

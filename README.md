@@ -40,7 +40,9 @@ Most budget apps tell you what you already spent. Walleft looks ahead. It adds u
 | **Envelopes** | Set money aside for bills, medical, transport, food and anything else. Spending in a category comes out of its envelope. |
 | **Protected savings** | Savings never count toward the daily limit. If you need some, Walleft recommends how much: at most 10% a month, always leaving a month of your usual spending. Going past that needs an extra yes. |
 | **Most you can spend today** | A daily limit that stretches your free money to your next income and stays near what you normally spend, even when payday is close. |
-| **Forecast** | Your everyday money 7, 14 or 30 days ahead, with planned income, bills and usual spending. |
+| **Forecast** | Your everyday money 7, 14 or 30 days ahead, with planned income, bills and usual spending. The lowest day is marked. |
+| **Quick entry** | Add a repeated expense again in two taps, and undo any entry. |
+| **Balance check** | Enter what an account really has. Walleft asks why it differs, so a bill you paid isn't held back twice. |
 | **Accounts** | Cash, GCash, Maya, banks and savings, in pesos or other currencies with live exchange rates. |
 | **Plans** | Repeating income and bills: weekly, every 2 weeks, the 15th and 30th, or monthly. Mark income as sure, likely or maybe. |
 | **Dashboard** | Spending by day, needs vs wants vs savings, and monthly budgets by category. |
@@ -67,6 +69,7 @@ daily limit   = the lowest of
 ```
 
 - **Income counts once you have it.** Allowance or salary that is due today or late waits until you mark it as received.
+- **Half a payment counts as half.** The rest stays on your plan until it comes or is paid.
 - **It looks past payday.** If your next income can't cover the rent after it, some of today's money is held for it.
 - **Bills aren't taken off twice.** A planned bill is paid from its envelope first. Savings accounts are left out completely.
 - **The buffer** is a week of your usual spending on needs that have no envelope, or ₱500 until there are two weeks of entries.

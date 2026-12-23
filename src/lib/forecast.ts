@@ -92,6 +92,9 @@ export interface ForecastDay {
   balance: number
   /** The same, counting "maybe" income and income that is due but not received yet. */
   hopeful: number
+  /** Planned income and bills that change `balance` on this day. */
+  income: number
+  bills: number
   items: Occurrence[]
 }
 
@@ -152,15 +155,21 @@ export function forecast(now: number, planned: Planned[], rates: Rates, today: D
     const date = addDays(today, i)
     const items = occ.filter((o) => (o.overdue ? i === 0 : o.date === date))
     const spend = i === 0 ? Math.max(0, daily - spentToday) : daily
+    let income = 0
+    let bills = 0
     bal -= spend
     hope -= spend
     for (const o of items) {
       if (accountIds && !accountIds.has(o.planned.accountId)) continue
       const v = occBase(o, rates)
       hope += v
-      if (!(o.planned.type === 'income' && (o.planned.certainty === 'maybe' || isAwaited(o, today)))) bal += v
+      if (!(o.planned.type === 'income' && (o.planned.certainty === 'maybe' || isAwaited(o, today)))) {
+        bal += v
+        if (v > 0) income += v
+        else bills -= v
+      }
     }
-    days.push({ date, balance: bal, hopeful: hope, items })
+    days.push({ date, balance: bal, hopeful: hope, income, bills, items })
   }
   return { now, days }
 }
