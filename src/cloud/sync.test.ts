@@ -2,8 +2,10 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, getSettings, saveSettings, seedCategories, stamp } from '../db'
-import { addTxn, deleteTxn } from '../actions'
+import { addTxn, deleteTxn, setAside } from '../actions'
 import { getSyncState, linkDevice, pendingChanges, syncOnce, unlinkDevice, type Remote, type RemoteRow } from './sync'
+import { today as now } from '../lib/dates'
+import { envelopeStatuses, everydayTxns } from '../lib/envelopes'
 import type { Account } from '../lib/types'
 
 /** A pretend server that behaves like the real table: per user, newest edit wins. */
@@ -116,6 +118,33 @@ describe('sync', () => {
     expect(new Set(txns.map((t) => t.categoryId)).size).toBe(1) // both are the same Food category
     expect(await db.categories.count()).toBe(15)
     expect(await db.accounts.count()).toBe(2)
+  })
+
+  it('merge adds up what both devices put in the same envelope', async () => {
+    const left = async () => {
+      const [c, t, a] = [await db.categories.toArray(), await db.txns.toArray(), await db.accounts.toArray()]
+      return envelopeStatuses(c, everydayTxns(t, a), {}, now()).map((e) => [e.category.name, e.left])
+    }
+    const setUp = async (put: number, spent: number) => {
+      await seedCategories()
+      const a = cash(); await db.accounts.add(a)
+      const food = (await db.categories.toArray()).find((c) => c.name === 'Food')!
+      if (put) await setAside([{ id: food.id, amount: put }])
+      await addTxn({ date: now(), type: 'expense', amount: spent, currency: 'PHP', accountId: a.id, categoryId: food.id })
+    }
+    await setUp(100000, 10000)
+    await linkDevice(server.remote('rap'), 'rap')
+    await freshDevice(); await setUp(50000, 5000)
+    await linkDevice(server.remote('rap'), 'rap', 'merge')
+    expect(await left()).toEqual([['Food', 135000]])
+    // A third device without envelopes: its spending is its own and doesn't drain the shared one.
+    await freshDevice(); await setUp(0, 7000)
+    await linkDevice(server.remote('rap'), 'rap', 'merge')
+    expect(await left()).toEqual([['Food', 135000]])
+    // A new device sees the same envelopes.
+    await freshDevice(); await seedCategories()
+    await linkDevice(server.remote('rap'), 'rap')
+    expect(await left()).toEqual([['Food', 135000]])
   })
 
   it("replace uses only the account's data", async () => {

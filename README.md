@@ -4,7 +4,7 @@
 
 # Walleft
 
-**Know what you can safely spend today, and what next week looks like.**
+**Give your money a job, protect your savings, and know the most you can spend today.**
 
 A budget and forecast app for phone and computer, made for people living on an allowance, a salary or freelance pay in the Philippines.
 
@@ -12,7 +12,7 @@ A budget and forecast app for phone and computer, made for people living on an a
 
 <br />
 
-<img src="docs/screenshots/desktop-home.png" alt="Walleft home on a computer: safe to spend today, forecast and upcoming income and bills" width="100%" />
+<img src="docs/screenshots/desktop-home.png" alt="Walleft home on a computer: the most you can spend today, envelopes, forecast and upcoming income and bills" width="100%" />
 
 </div>
 
@@ -20,10 +20,10 @@ A budget and forecast app for phone and computer, made for people living on an a
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/screenshots/phone-home.png" alt="Home on a phone" /><br /><sub><b>Safe to spend today</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/phone-home.png" alt="Home on a phone" /><br /><sub><b>The most you can spend today</b></sub></td>
     <td align="center" width="25%"><img src="docs/screenshots/phone-add.png" alt="Adding an expense" /><br /><sub><b>Add in seconds</b></sub></td>
     <td align="center" width="25%"><img src="docs/screenshots/phone-accounts.png" alt="Accounts in pesos and dollars" /><br /><sub><b>Every account, one total</b></sub></td>
-    <td align="center" width="25%"><img src="docs/screenshots/phone-dashboard.png" alt="Dashboard" /><br /><sub><b>Where it went</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/phone-envelopes.png" alt="Envelopes for food, transport, medical and bills, with savings kept apart" /><br /><sub><b>Money for each need</b></sub></td>
   </tr>
 </table>
 
@@ -31,13 +31,15 @@ A budget and forecast app for phone and computer, made for people living on an a
 
 ## Why Walleft
 
-Most budget apps tell you what you already spent. Walleft looks ahead. It adds up your cash, e-wallets and bank accounts, subtracts the bills coming before your next allowance or payday, keeps a buffer for your needs, and gives you one number: how much you can spend **today** without running short.
+Most budget apps tell you what you already spent. Walleft looks ahead. It adds up your cash, e-wallets and bank accounts, subtracts the bills coming before your next allowance or payday, leaves out what you set aside in envelopes and savings, keeps a buffer for your needs, and gives you one number: the most you can spend **today** without running short.
 
 ## Features
 
 | Feature | What it does |
 |---|---|
-| **Safe to spend today** | A daily limit that keeps a buffer for your needs and stretches your money to your next income. Savings accounts are left alone. |
+| **Envelopes** | Set money aside for bills, medical, transport, food and anything else. Spending in a category comes out of its envelope. |
+| **Protected savings** | Savings are never counted as spendable, and taking money out needs an extra yes. |
+| **Most you can spend today** | A daily limit that stretches your free money to your next income and stays near what you normally spend, even when payday is close. |
 | **Forecast** | Your balance 7, 14 or 30 days ahead, with planned income and bills. |
 | **Accounts** | Cash, GCash, Maya, banks and savings, in pesos or other currencies with live exchange rates. |
 | **Plans** | Repeating income and bills: weekly, every 2 weeks, the 15th and 30th, or monthly. Mark income as sure, likely or maybe. |
@@ -54,13 +56,16 @@ Most budget apps tell you what you already spent. Walleft looks ahead. It adds u
   </tr>
 </table>
 
-### How safe to spend works
+### How the daily limit works
 
 ```
-safe to spend today = (lowest balance before your next income − buffer) ÷ days until then
+free money    = cash, e-wallets and banks − envelopes − bills before your next income − buffer
+daily limit   = free money ÷ days until your next income, at most 1.5 × your usual day
 ```
 
-The buffer is a week of your usual spending on needs, worked out from your own history. Spending today lowers today's figure; anything you don't spend rolls into tomorrow.
+Savings accounts are left out completely. A planned bill is paid from its envelope first, so it is never taken off twice. Until there are two weeks of entries, the limit is held to what your income gives per day instead of your usual day.
+
+The buffer is a week of your usual spending on needs that have no envelope, worked out from your own history. Spending outside your envelopes lowers today's figure; anything you don't spend rolls into tomorrow.
 
 ## How it's built
 
@@ -71,9 +76,9 @@ The buffer is a week of your usual spending on needs, worked out from your own h
 
 ```
 src/
-  screens/        Home, Dashboard, Plan, Accounts, History, Settings, Onboarding, Lock
+  screens/        Home, Envelopes, Plan, Dashboard, Accounts, History, Settings, Onboarding, Lock
   components/     Shared UI, sheets, charts, account and sign-in screens
-  lib/            Money, dates, forecast, safe to spend, tips, sample data (with tests)
+  lib/            Money, dates, envelopes, forecast, daily limit, tips, sample data (with tests)
   cloud/          Sign-in, device sync and linking (with tests)
 api/              delete-account: server step that removes a login
 db/migrations/    Database tables and row-level security

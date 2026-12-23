@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import { db } from './db'
 import { today as todayFn } from './lib/dates'
-import { accountBalances, autoBuffer, futureAsPlanned, safeToSpend, spendingMoney, totalInBase, type Rates } from './lib/forecast'
+import { accountBalances, futureAsPlanned, moneyToday, totalInBase, type Rates } from './lib/forecast'
 import { DEFAULT_CATEGORIES } from './db'
 import { buildTips } from './lib/tips'
 import { DEFAULT_SETTINGS, type Settings } from './lib/types'
@@ -36,12 +36,10 @@ export function useData() {
     const s = settings ?? DEFAULT_SETTINGS
     const balances = accountBalances(accounts, txns, today)
     const total = totalInBase(accounts, balances, rates)
-    const buffer = s.bufferOverride ?? autoBuffer(txns, categories, rates, today)
-    const spend = spendingMoney(accounts, balances, rates, plannedAndFuture)
-    const safe = safeToSpend({ now: spend.now, txns, planned: spend.planned, rates, today, buffer, periodMode: s.periodMode })
-    const tips = buildTips({ today, safe, accounts, balances, txns, planned, categories, rates })
+    const money = moneyToday({ accounts, balances, categories, txns, planned: plannedAndFuture, rates, today, bufferOverride: s.bufferOverride, periodMode: s.periodMode })
+    const tips = buildTips({ today, safe: money.safe, accounts, balances, txns, planned, categories, rates, envelopes: money.envelopes, unassigned: money.unassigned })
     const missingRates = [...new Set(accounts.filter((a) => a.currency !== 'PHP' && !rates[a.currency]).map((a) => a.currency))]
-    return { accounts, categories, txns, planned, plannedAndFuture, fx, rates, settings: s, balances, total, buffer, safe, tips, today, missingRates, ready: settings !== undefined }
+    return { accounts, categories, txns, planned, plannedAndFuture, fx, rates, settings: s, balances, total, ...money, tips, today, missingRates, ready: settings !== undefined }
   }, [accountsAll, categoriesAll, txnsAll, plannedAll, fx, settings, today])
 }
 

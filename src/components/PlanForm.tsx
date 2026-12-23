@@ -80,7 +80,7 @@ export function PlanForm({ open, onClose, data, editing, preset }: { open: boole
           </select>
         </Field>
         {type === 'income' && (
-          <Field label="How sure is this income?" hint="Maybe income (like an unconfirmed client payout) is left out of safe to spend.">
+          <Field label="How sure is this income?" hint="Maybe income (like an unconfirmed client payout) is left out of your daily limit.">
             <Segmented value={certainty} onChange={setCertainty} options={[{ value: 'sure', label: 'Sure' }, { value: 'likely', label: 'Likely' }, { value: 'maybe', label: 'Maybe' }]} />
           </Field>
         )}

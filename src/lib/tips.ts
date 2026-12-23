@@ -3,11 +3,13 @@ import { formatMoney, toBase } from './money'
 import { rateOf, type Rates, type SafeToSpend } from './forecast'
 import { upcoming } from './schedule'
 import { budgets } from './insights'
+import type { EnvelopeStatus } from './envelopes'
 import type { Account, Category, Planned, Txn } from './types'
 
 export type TipAction =
   | { kind: 'plan' }
   | { kind: 'dashboard' }
+  | { kind: 'envelopes' }
   | { kind: 'add'; preset: { type: 'expense' | 'transfer'; amount?: number; categoryId?: string; toAccountId?: string; accountId?: string; note?: string } }
   | { kind: 'plan-new'; preset: { name: string; amount: number; currency: string; accountId: string; categoryId?: string; repeat: Planned['repeat']; startDate: Day } }
 
@@ -15,7 +17,7 @@ export interface Tip {
   /** Stable key used for "Not now" and "Don't show this again". */
   key: string
   /** Type key, for "Don't show this again" on the whole kind of tip. */
-  kind: 'shortfall' | 'bill-short' | 'overspent' | 'budget' | 'leftover' | 'recurring'
+  kind: 'shortfall' | 'bill-short' | 'overspent' | 'envelope' | 'budget' | 'leftover' | 'recurring'
   text: string
   actionLabel: string
   action: TipAction
@@ -30,8 +32,11 @@ export function buildTips(args: {
   planned: Planned[]
   categories: Category[]
   rates: Rates
+  envelopes?: EnvelopeStatus[]
+  /** Everyday money not in any envelope; negative when envelopes hold more than there is. */
+  unassigned?: number
 }): Tip[] {
-  const { today, safe, accounts, balances, txns, planned, categories, rates } = args
+  const { today, safe, accounts, balances, txns, planned, categories, rates, envelopes = [], unassigned = Infinity } = args
   const tips: Tip[] = []
   const acct = (id: string) => accounts.find((a) => a.id === id)
 
@@ -60,7 +65,7 @@ export function buildTips(args: {
     const have = balances[a.id] ?? 0
     if (have >= o.planned.amount) continue
     const donor = accounts
-      .filter((x) => !x.deleted && !x.archived && x.id !== a.id && x.currency === a.currency)
+      .filter((x) => !x.deleted && !x.archived && x.type !== 'savings' && x.id !== a.id && x.currency === a.currency)
       .sort((x, y) => (balances[y.id] ?? 0) - (balances[x.id] ?? 0))[0]
     const need = o.planned.amount - have
     tips.push({
@@ -90,6 +95,26 @@ export function buildTips(args: {
     })
   }
 
+  // 3a. Envelopes that don't add up: more set aside than there is, or one that ran out.
+  const over = envelopes.filter((e) => e.left < 0).sort((x, y) => x.left - y.left)[0]
+  if (unassigned < 0 && envelopes.length > 0) {
+    tips.push({
+      key: `envelope:short:${today}`,
+      kind: 'envelope',
+      text: `Your envelopes hold ${formatMoney(-unassigned)} more than you have. Take some out so they match your real money.`,
+      actionLabel: 'See envelopes',
+      action: { kind: 'envelopes' },
+    })
+  } else if (over) {
+    tips.push({
+      key: `envelope:${over.category.id}:${today}`,
+      kind: 'envelope',
+      text: `You spent ${formatMoney(-over.left)} more than your ${over.category.name} envelope had. Move money in to cover it.`,
+      actionLabel: 'See envelopes',
+      action: { kind: 'envelopes' },
+    })
+  }
+
   // 3b. A category budget is nearly used up or will run over at this pace.
   const b = budgets(txns, categories, rates, today).find((x) => x.state !== 'ok')
   if (b) {
@@ -108,8 +133,8 @@ export function buildTips(args: {
   }
 
   // 4. Last day before income and money is left over.
-  if (safe.days === 1 && safe.nextIncome && safe.leftToday > 0 && !safe.shortfall) {
-    const emergency = categories.find((c) => c.name === 'Emergency' && !c.deleted)
+  if (safe.days === 1 && safe.nextIncome && safe.leftToday + safe.extra > 0 && unassigned > 0 && !safe.shortfall) {
+    const leftover = safe.leftToday + safe.extra
     const savings = accounts.find((a) => a.type === 'savings' && !a.deleted && !a.archived)
     const from = accounts.filter((a) => !a.deleted && !a.archived && a.currency === 'PHP' && a.type !== 'savings')
       .sort((x, y) => (balances[y.id] ?? 0) - (balances[x.id] ?? 0))[0]
@@ -117,11 +142,11 @@ export function buildTips(args: {
       tips.push({
         key: `leftover:${today}`,
         kind: 'leftover',
-        text: `You have ${formatMoney(safe.leftToday)} left before your next income.`,
-        actionLabel: savings ? `Move it to ${savings.name}` : 'Set it aside for Emergency',
+        text: `You have ${formatMoney(leftover)} left before your next income.`,
+        actionLabel: savings ? `Move it to ${savings.name}` : 'Set it aside',
         action: savings
-          ? { kind: 'add', preset: { type: 'transfer', amount: safe.leftToday, accountId: from.id, toAccountId: savings.id, note: 'Leftover' } }
-          : { kind: 'add', preset: { type: 'expense', amount: safe.leftToday, accountId: from.id, categoryId: emergency?.id, note: 'Set aside for emergency' } },
+          ? { kind: 'add', preset: { type: 'transfer', amount: leftover, accountId: from.id, toAccountId: savings.id, note: 'Leftover' } }
+          : { kind: 'envelopes' },
       })
     }
   }

@@ -22,12 +22,22 @@ export interface Account extends Row {
   archived?: boolean
 }
 
+/** Money set aside for one category. What is left is worked out, never stored. */
+export interface Envelope {
+  /** When it was opened. Spending logged before this doesn't draw from it. */
+  openedAt: number
+  openedOn: Day
+  /** Month ('YYYY-MM') -> PHP minor units put in that month, minus what was taken out. */
+  added: Record<string, number>
+}
+
 export interface Category extends Row {
   name: string
   group: CategoryGroup
   icon: string
   /** Monthly spending limit in PHP minor units. */
   monthlyBudget?: number
+  envelope?: Envelope
 }
 
 export interface Txn extends Row {

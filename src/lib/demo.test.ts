@@ -50,9 +50,9 @@ describe('safe to spend leaves savings accounts alone', () => {
     const all = d.accounts.reduce((m, a) => m + (a.currency === 'USD' ? Math.round(b[a.id] * 58.2) : b[a.id]), 0)
     expect(s.now).toBe(all - b[savings.id])
   })
-  it('counts savings when it is the only account', () => {
+  it('never counts savings, even when it is the only account', () => {
     const only = d.accounts.filter((a) => a.type === 'savings')
-    expect(spendingMoney(only, b, {}, []).now).toBe(b[only[0].id])
+    expect(spendingMoney(only, b, {}, []).now).toBe(0)
   })
 })
 
