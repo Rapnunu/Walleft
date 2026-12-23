@@ -158,7 +158,7 @@ export default function App() {
 
       <main key={tab} className="screen mx-auto max-w-6xl px-4 pb-32 pt-5 md:px-8 md:pb-12 md:pt-10 lg:px-10">
         {tab === 'home' && <Home data={data} onTip={onTip} onPlan={() => setTab('plan')} onEnvelopes={() => setTab('envelopes')} onOccurrence={setOcc} />}
-        {tab === 'envelopes' && <Envelopes data={data} />}
+        {tab === 'envelopes' && <Envelopes data={data} onAdd={(preset) => setAdd({ preset })} />}
         {tab === 'dashboard' && <Dashboard data={data} />}
         {tab === 'plan' && <Plan data={data} onAdd={() => setPlanForm({})} onOccurrence={setOcc} onEdit={(p) => setPlanForm({ editing: p })} />}
         {tab === 'accounts' && <Accounts data={data} onOpen={(id) => { setHistoryAccount(id); setTab('history') }} />}

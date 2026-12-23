@@ -59,8 +59,10 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
   const foreign = account && account.currency !== 'PHP' && type !== 'transfer'
   const cats = useMemo(() => data.categories.filter((c) => (type === 'income' ? c.group === 'income' : c.group !== 'income')), [data.categories, type])
 
-  // Savings are protected: taking money out needs a clear yes.
+  // Using some savings is fine up to the recommended amount; past that it needs a clear yes.
   const outOfSavings = !editing && account?.type === 'savings' && (type === 'expense' || (type === 'transfer' && toAccount?.type !== 'savings'))
+  const taking = account ? toBase(toMinor(amount || '0'), account.currency, foreign ? Number(rate) || data.rates[account.currency] : data.rates[account.currency]) : 0
+  const tooMuch = outOfSavings && (taking > data.advice.left || data.advice.left === 0)
   const envelope = type === 'expense' && account?.type !== 'savings' ? data.envelopes.find((e) => e.category.id === categoryId) : undefined
   // Undo the entry being edited, so its own amount isn't counted twice.
   const before = envelope ? envelope.left + (editing && editing.categoryId === categoryId && drawsFrom(envelope.category.envelope!, editing, data.today) ? toBase(editing.amount, editing.currency, editing.fxRateToPhp ?? data.rates[editing.currency]) : 0) : 0
@@ -75,7 +77,7 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
     if (!account) return setError('Add an account first.')
     if (type === 'transfer' && (!toAccount || toAccount.id === account.id)) return setError('Pick a different account to move money to.')
     if (type !== 'transfer' && !categoryId) return setError('Pick a category.')
-    if (outOfSavings && !useSavings) return setError('This money is in savings. Pick another account, or tick the box to use your savings.')
+    if (tooMuch && !useSavings) return setError('This is more of your savings than we recommend. Lower the amount, use another account, or tick the box.')
     const fx = foreign ? Number(rate) || data.rates[account.currency] : undefined
     const row = {
       date, type, amount: minor, currency: account.currency, accountId: account.id,
@@ -174,10 +176,13 @@ export function QuickAdd({ open, onClose, data, preset, editing }: { open: boole
           {account && (type === 'expense' || type === 'transfer') && toMinor(amount) > (data.balances[account.id] ?? 0) - (editing && editing.accountId === account.id ? -editing.amount : 0) && (
             <Notice tone="warning">This is more than {account.name} has right now. Check the account, or save anyway.</Notice>
           )}
-          {outOfSavings && (
+          {outOfSavings && !tooMuch && (
+            <Notice>You can use up to {m(data.advice.left)} of your savings this month{taking > 0 && <>. After this, {m(data.advice.left - taking)} is left</>}.</Notice>
+          )}
+          {tooMuch && (
             <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-amber-50 px-3.5 py-3 text-[13px] leading-relaxed text-amber-900 ring-1 ring-amber-200/60">
               <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-zinc-900" checked={useSavings} onChange={(e) => { setUseSavings(e.target.checked); setError('') }} />
-              <span><b>This is your savings.</b> It is meant to stay untouched. Tick this only if you really need to use it.</span>
+              <span><b>{data.advice.left > 0 ? `We recommend using at most ${m(data.advice.left)} of your savings this month.` : 'We recommend leaving your savings alone this month.'}</b> Tick this if you really need more.</span>
             </label>
           )}
           {error && <Notice tone="error">{error}</Notice>}
