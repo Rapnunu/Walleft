@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Lock, Plus } from 'lucide-react'
+import { ArrowRight, Plus } from 'lucide-react'
 import { closeEnvelope, moveMoney, moveToSavings, setAside } from '../actions'
 import { db, stamp } from '../db'
 import { useOnce } from '../lib/useOnce'
@@ -67,8 +67,7 @@ export function Envelopes({ data, onAdd }: { data: Data; onAdd: (preset: AddPres
         </Card>
 
         <Card className="self-start lg:col-span-2">
-          <CardHeader title="Savings" subtitle="Kept out of your daily limit"
-            action={<span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><Lock className="h-4 w-4" aria-hidden="true" /></span>} />
+          <CardHeader title="Savings" subtitle="Kept out of your daily limit" />
           <Money value={data.savings} hide={hide} animate className="block text-2xl font-semibold tracking-tight" />
           {savings.length > 0 ? (
             <ul className="mt-3 divide-y divide-zinc-100">
