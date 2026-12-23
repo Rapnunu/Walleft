@@ -38,7 +38,7 @@ Most budget apps tell you what you already spent. Walleft looks ahead. It adds u
 | Feature | What it does |
 |---|---|
 | **Envelopes** | Set money aside for bills, medical, transport, food and anything else. Spending in a category comes out of its envelope. |
-| **Protected savings** | Savings are never counted as spendable, and taking money out needs an extra yes. |
+| **Protected savings** | Savings never count toward the daily limit. If you need some, Walleft recommends how much: at most 10% a month, always leaving a month of your usual spending. Going past that needs an extra yes. |
 | **Most you can spend today** | A daily limit that stretches your free money to your next income and stays near what you normally spend, even when payday is close. |
 | **Forecast** | Your balance 7, 14 or 30 days ahead, with planned income and bills. |
 | **Accounts** | Cash, GCash, Maya, banks and savings, in pesos or other currencies with live exchange rates. |

@@ -4,6 +4,7 @@ import { db } from './db'
 import { today as todayFn } from './lib/dates'
 import { accountBalances, futureAsPlanned, moneyToday, totalInBase, type Rates } from './lib/forecast'
 import { DEFAULT_CATEGORIES } from './db'
+import { savingsAdvice } from './lib/savings'
 import { buildTips } from './lib/tips'
 import { DEFAULT_SETTINGS, type Settings } from './lib/types'
 
@@ -37,9 +38,10 @@ export function useData() {
     const balances = accountBalances(accounts, txns, today)
     const total = totalInBase(accounts, balances, rates)
     const money = moneyToday({ accounts, balances, categories, txns, planned: plannedAndFuture, rates, today, bufferOverride: s.bufferOverride, periodMode: s.periodMode })
+    const advice = savingsAdvice(accounts, balances, txns, rates, today)
     const tips = buildTips({ today, safe: money.safe, accounts, balances, txns, planned, categories, rates, envelopes: money.envelopes, unassigned: money.unassigned })
     const missingRates = [...new Set(accounts.filter((a) => a.currency !== 'PHP' && !rates[a.currency]).map((a) => a.currency))]
-    return { accounts, categories, txns, planned, plannedAndFuture, fx, rates, settings: s, balances, total, ...money, tips, today, missingRates, ready: settings !== undefined }
+    return { accounts, categories, txns, planned, plannedAndFuture, fx, rates, settings: s, balances, total, ...money, advice, tips, today, missingRates, ready: settings !== undefined }
   }, [accountsAll, categoriesAll, txnsAll, plannedAll, fx, settings, today])
 }
 

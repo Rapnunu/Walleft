@@ -10,6 +10,7 @@ import { formatMoney, fromMinor, toMinor } from '../lib/money'
 import { toast } from '../lib/toast'
 import type { Category, CategoryGroup } from '../lib/types'
 import { Button, Card, CardHeader, Empty, Field, inputCls, Money, Notice, PageHeader, Segmented, Sheet } from '../components/ui'
+import type { AddPreset } from '../components/QuickAdd'
 import { AccountIcon, CatIcon } from '../components/icons'
 
 const digits = (s: string) => s.replace(/[^0-9.]/g, '')
@@ -17,7 +18,7 @@ const digits = (s: string) => s.replace(/[^0-9.]/g, '')
 const FIRST = ['bills', 'medical', 'transport', 'food']
 const rank = (c: Category) => { const i = FIRST.indexOf(c.name.toLowerCase()); return i < 0 ? FIRST.length : i }
 
-export function Envelopes({ data }: { data: Data }) {
+export function Envelopes({ data, onAdd }: { data: Data; onAdd: (preset: AddPreset) => void }) {
   const [divide, setDivide] = useState(false)
   const [save, setSave] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
@@ -25,6 +26,12 @@ export function Envelopes({ data }: { data: Data }) {
   const { envelopes, unassigned } = data
   const started = envelopes.length > 0
   const savings = data.accounts.filter((a) => a.type === 'savings' && !a.archived)
+  function useSome() {
+    const top = (list: typeof data.accounts) => [...list].sort((a, b) => (data.balances[b.id] ?? 0) - (data.balances[a.id] ?? 0))
+    const from = top(savings)[0]
+    const to = top(data.accounts.filter((a) => a.type !== 'savings' && !a.archived && a.currency === from?.currency))[0]
+    onAdd({ type: 'transfer', accountId: from?.id, toAccountId: to?.id, note: 'From savings' })
+  }
   const current = envelopes.find((e) => e.category.id === open)
 
   return (
@@ -59,7 +66,7 @@ export function Envelopes({ data }: { data: Data }) {
         </Card>
 
         <Card className="self-start lg:col-span-2">
-          <CardHeader title="Savings" subtitle="Protected. Never counted as money you can spend."
+          <CardHeader title="Savings" subtitle="Kept out of your daily limit"
             action={<span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><Lock className="h-4 w-4" aria-hidden="true" /></span>} />
           <Money value={data.savings} hide={hide} animate className="block text-2xl font-semibold tracking-tight" />
           {savings.length > 0 ? (
@@ -73,13 +80,35 @@ export function Envelopes({ data }: { data: Data }) {
               ))}
             </ul>
           ) : <p className="mt-2 text-sm text-zinc-500">No savings account yet. Your first move creates one.</p>}
-          <Button kind="outline" className="mt-3 w-full" onClick={() => setSave(true)}>Add to savings</Button>
+          {data.savings > 0 && <Advice data={data} />}
+          <div className="mt-3 flex gap-2">
+            <Button className="flex-1" onClick={() => setSave(true)}>Add to savings</Button>
+            {data.savings > 0 && <Button kind="outline" className="flex-1" onClick={useSome}>Use some</Button>}
+          </div>
         </Card>
       </div>
 
       {divide && <DivideSheet data={data} onClose={() => setDivide(false)} />}
       {save && <SaveSheet data={data} onClose={() => setSave(false)} />}
       {current && <EnvelopeSheet key={current.category.id} e={current} data={data} onClose={() => setOpen(null)} />}
+    </div>
+  )
+}
+
+/** How much of the savings is reasonable to use this month, and why. */
+function Advice({ data }: { data: Data }) {
+  const { advice } = data
+  const m = (v: number) => formatMoney(v, 'PHP', { hide: data.settings.hideBalances })
+  const why = advice.cushion !== null
+    ? `At most 10% of your savings a month, always leaving ${m(advice.cushion)}, about a month of your spending, for emergencies.`
+    : 'At most 10% of your savings a month. Once you have two weeks of entries, Walleft also keeps a month of your spending untouched.'
+  return (
+    <div className="mt-2 rounded-xl bg-emerald-50 px-3.5 py-3 text-[13px] leading-relaxed text-emerald-900">
+      <p className="font-medium">
+        {advice.left > 0 ? <>If you need it, use up to <span className="num font-semibold">{m(advice.left)}</span> this month</>
+          : advice.limit > 0 ? "You've used what we recommend for this month" : 'Best to leave your savings alone for now'}
+      </p>
+      <p className="mt-1 text-emerald-800">{why}{advice.used > 0 && ` You took out ${m(advice.used)} this month.`}</p>
     </div>
   )
 }
