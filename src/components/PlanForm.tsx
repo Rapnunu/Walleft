@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { deletePlanned, savePlanned } from '../actions'
 import { toast } from '../lib/toast'
+import { useOnce } from '../lib/useOnce'
 import type { Data } from '../useData'
-import { today } from '../lib/dates'
+import { label, today } from '../lib/dates'
 import { fromMinor, toMinor } from '../lib/money'
+import { nextPayday } from '../lib/schedule'
 import type { Certainty, Planned, Repeat } from '../lib/types'
 import { Button, Field, inputCls, Notice, Segmented, Sheet } from './ui'
 
@@ -24,6 +26,7 @@ export function PlanForm({ open, onClose, data, editing, preset }: { open: boole
   const [endDate, setEndDate] = useState('')
   const [certainty, setCertainty] = useState<Certainty>('sure')
   const [error, setError] = useState('')
+  const once = useOnce()
 
   useEffect(() => {
     if (!open) return
@@ -36,10 +39,10 @@ export function PlanForm({ open, onClose, data, editing, preset }: { open: boole
   }, [open])
 
   const account = data.accounts.find((a) => a.id === accountId)
+  const firstDay = nextPayday(startDate)
   const cats = data.categories.filter((c) => (type === 'income' ? c.group === 'income' : c.group !== 'income'))
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     const minor = toMinor(amount)
     if (!name.trim()) return setError('Give it a name, like Allowance or Phone load.')
     if (minor <= 0) return setError('Enter an amount above zero.')
@@ -56,7 +59,7 @@ export function PlanForm({ open, onClose, data, editing, preset }: { open: boole
 
   return (
     <Sheet open={open} onClose={onClose} title={editing ? 'Edit planned item' : 'Plan ahead'}>
-      <form onSubmit={save} className="space-y-4">
+      <form onSubmit={(e) => { e.preventDefault(); once(save) }} className="space-y-4">
         <Segmented value={type} onChange={setType} options={[{ value: 'expense', label: 'Bill or expense' }, { value: 'income', label: 'Income' }]} />
         <Field label="Name"><input className={inputCls} value={name} maxLength={80} placeholder={type === 'income' ? 'Allowance' : 'Phone load'} onChange={(e) => setName(e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-3">
@@ -73,6 +76,7 @@ export function PlanForm({ open, onClose, data, editing, preset }: { open: boole
             </select>
           </Field>
         </div>
+        {repeat === 'semimonthly' && firstDay !== startDate && <Notice>The first one will be on {label(firstDay)}, because this repeats on the 15th and 30th.</Notice>}
         <Field label="Category">
           <select className={inputCls} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
             <option value="">None</option>

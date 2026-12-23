@@ -15,12 +15,13 @@ Read this before changing the app. It says what exists, what is still wrong, and
 | Daily limit | The lowest of: free money split to the next income, what can be spent daily for 30 days with every planned bill paid, and 1.5 × a usual day. Home explains each step | `src/lib/forecast.ts` |
 | Late or part income | Counts only once received. A part payment leaves the rest on the plan | `src/actions.ts`, `OccurrenceSheet` |
 | Plans | One-off, weekly, every 2 weeks, 15th and 30th, monthly. Sure, likely or maybe. Pay, skip, edit | `src/lib/schedule.ts` |
-| Matching | An entry within 25% of a planned amount is linked to it. Otherwise the person is asked | `src/lib/schedule.ts`, `QuickAdd` |
+| Matching | An entry within 25% of a planned amount is linked to it. Otherwise the person is asked. Changing the entry's category puts the item back | `src/lib/schedule.ts`, `QuickAdd` |
 | Envelopes | Custom ones, moving money between them, budgets, carry-over, overspending | `src/lib/envelopes.ts` |
 | Savings | Never in the daily limit, with a recommended amount to use | `src/lib/savings.ts` |
 | Forecast | Everyday money for 7, 14 or 30 days, with usual spending, paydays, bills and the lowest day | `ForecastChart` |
 | Balance check | Asks why the real balance differs: a planned item, something not logged, or a correction | `BalanceSheet` |
-| Entry | Repeated entries to add again, undo, search, filters, custom categories | `QuickAdd`, `History` |
+| Accounts | Several currencies, history per account, archive and bring back | `Accounts` |
+| Entry | Repeated entries to add again, undo, double taps saved once (`useOnce`), search, filters, custom categories | `QuickAdd`, `History` |
 | Data | Offline, optional sync, backup and restore, CSV export | `src/cloud`, `src/lib/backup.ts` |
 
 Transfers between accounts are never income or spending. A credit card works as an "Other" account with a negative balance.

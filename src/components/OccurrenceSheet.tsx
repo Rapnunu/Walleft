@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { markDone, skip } from '../actions'
 import { toast } from '../lib/toast'
+import { useOnce } from '../lib/useOnce'
 import type { Data } from '../useData'
 import { label } from '../lib/dates'
 import { formatMoney, fromMinor, toMinor } from '../lib/money'
@@ -12,6 +13,7 @@ export function OccurrenceSheet({ occ, onClose, onEdit, data }: { occ: Occurrenc
   const [amount, setAmount] = useState('')
   // Whether the rest is still coming. Until the person says, a clearly smaller amount means yes.
   const [keep, setKeep] = useState<boolean | null>(null)
+  const once = useOnce()
   useEffect(() => { if (occ) { setAmount(String(fromMinor(occ.planned.amount))); setKeep(null) } }, [occ])
   if (!occ) return null
   const p = occ.planned
@@ -26,7 +28,7 @@ export function OccurrenceSheet({ occ, onClose, onEdit, data }: { occ: Occurrenc
       <p className="text-sm text-zinc-500">
         {p.type === 'income' ? 'Income' : 'Expense'}, {REPEAT_LABELS[p.repeat].toLowerCase()}, {acct?.name ?? 'no account'}, {occ.overdue ? `was due ${label(occ.date)}` : label(occ.date)}
       </p>
-      <form className="mt-4 space-y-4" onSubmit={async (e) => { e.preventDefault(); if (minor > 0) { const { undo } = await markDone(occ, minor, { rate: data.rates[p.currency], keepRest }); toast(income ? 'Marked as received' : 'Marked as paid', undo); onClose() } }}>
+      <form className="mt-4 space-y-4" onSubmit={(e) => { e.preventDefault(); once(async () => { if (minor > 0) { const { undo } = await markDone(occ, minor, { rate: data.rates[p.currency], keepRest }); toast(income ? 'Marked as received' : 'Marked as paid', undo); onClose() } }) }}>
         <Field label={`Actual amount (${p.currency})`} hint="Change it if the real amount was different.">
           <input inputMode="decimal" className={inputCls} value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} />
         </Field>
@@ -38,7 +40,7 @@ export function OccurrenceSheet({ occ, onClose, onEdit, data }: { occ: Occurrenc
         )}
         <Button type="submit" className="w-full">{p.type === 'income' ? 'Mark as received' : 'Mark as paid'}</Button>
         <div className="grid grid-cols-2 gap-2">
-          <Button kind="outline" onClick={async () => { toast('Skipped this one', await skip(occ)); onClose() }}>Skip this one</Button>
+          <Button kind="outline" onClick={() => once(async () => { toast('Skipped this one', await skip(occ)); onClose() })}>Skip this one</Button>
           <Button kind="ghost" onClick={onEdit}>Edit plan</Button>
         </div>
       </form>

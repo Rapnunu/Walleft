@@ -15,7 +15,7 @@ const link = 'font-semibold text-emerald-600 underline underline-offset-2 hover:
 const URGENT = new Set(['shortfall', 'bill-short', 'overspent', 'envelope', 'budget'])
 
 /** Long amounts step down a size so they never run off a phone. */
-const heroSize = (text: string) => (text.length <= 7 ? 'text-[80px] md:text-[112px]' : text.length <= 10 ? 'text-[56px] md:text-[88px]' : 'text-[40px] md:text-[64px]')
+const heroSize = (text: string) => (text.length <= 7 ? 'text-[70px] min-[380px]:text-[80px] md:text-[112px]' : text.length <= 10 ? 'text-[56px] md:text-[88px]' : 'text-[40px] md:text-[64px]')
 
 export function Home({ data, onTip, onPlan, onEnvelopes, onOccurrence }: { data: Data; onTip: (t: Tip) => void; onPlan: () => void; onEnvelopes: () => void; onOccurrence: (o: Occurrence) => void }) {
   const { safe, settings, today } = data
@@ -38,7 +38,7 @@ export function Home({ data, onTip, onPlan, onEnvelopes, onOccurrence }: { data:
 
   return (
     <div>
-      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="space-y-10">
           <section>
             <div className="flex h-9 items-center justify-between">

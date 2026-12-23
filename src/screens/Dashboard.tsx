@@ -49,7 +49,7 @@ export function Dashboard({ data }: { data: Data }) {
         <Figure title="Daily average" value={<Money value={s.dailyAverage} hide={hide} />} note={`Over ${p.elapsed} day${p.elapsed === 1 ? '' : 's'}`} />
       </div>
 
-      <div className="mt-10 grid gap-x-14 gap-y-10 lg:grid-cols-2">
+      <div className="mt-10 grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-2">
         <Card className="lg:col-span-2">
           <CardHeader title={`Spending ${s.bucketSize === 'week' ? 'by week' : 'by day'}`} />
           {s.spent === 0 ? <Empty>Nothing spent in this period yet.</Empty> : <TimeBars buckets={s.buckets} week={s.bucketSize === 'week'} today={data.today} average={s.bucketSize === 'week' ? s.dailyAverage * 7 : s.dailyAverage} hide={hide} />}

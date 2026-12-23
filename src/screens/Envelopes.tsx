@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { closeEnvelope, moveMoney, moveToSavings, setAside } from '../actions'
 import { db, stamp } from '../db'
+import { useOnce } from '../lib/useOnce'
 import type { Data } from '../useData'
 import { label } from '../lib/dates'
 import { canHoldMoney, toGo, type EnvelopeStatus } from '../lib/envelopes'
@@ -48,7 +49,7 @@ export function Envelopes({ data, onAdd }: { data: Data; onAdd: (preset: AddPres
         </p>
       </section>
 
-      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <Card>
           <CardHeader title="Your envelopes" subtitle={started ? 'Spending in a category comes out of its envelope' : undefined} />
           {started ? (
@@ -154,8 +155,8 @@ function DivideSheet({ data, onClose }: { data: Data; onClose: () => void }) {
   const total = cats.reduce((s, c) => s + toMinor(amounts[c.id] || '0'), 0)
   const rest = data.unassigned - total
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  const once = useOnce()
+  async function submit() {
     if (total <= 0 || rest < 0) return
     await setAside(cats.map((c) => ({ id: c.id, amount: toMinor(amounts[c.id] || '0') })))
     toast(`${m(total)} set aside`)
@@ -171,7 +172,7 @@ function DivideSheet({ data, onClose }: { data: Data; onClose: () => void }) {
 
   return (
     <Sheet open onClose={onClose} title="Set money aside">
-      <form onSubmit={submit}>
+      <form onSubmit={(ev) => { ev.preventDefault(); once(submit) }}>
         <div className="sticky -top-5 z-10 -mx-1 mb-2 bg-white px-1 pb-3 pt-1 sm:-top-6">
           <div className={`flex items-baseline justify-between rounded-xl px-3.5 py-3 text-sm ${rest < 0 ? 'bg-red-50 text-red-700' : 'bg-zinc-100 text-zinc-700'}`} role="status">
             <span>{rest < 0 ? 'More than you have by' : 'Still not set aside'}</span>
@@ -228,8 +229,8 @@ function EnvelopeSheet({ e, data, onClose }: { e: EnvelopeStatus; data: Data; on
   const recent = data.txns.filter((t) => t.type === 'expense' && !t.adjustment && t.categoryId === c.id && t.date <= data.today)
     .sort((a, b) => (a.date === b.date ? b.createdAt - a.createdAt : a.date < b.date ? 1 : -1)).slice(0, 4)
 
-  async function submit(ev: React.FormEvent) {
-    ev.preventDefault()
+  const once = useOnce()
+  async function submit() {
     const v = toMinor(amount || '0')
     if (v <= 0) return setError('Enter an amount above zero.')
     const source = mode === 'out' ? e.left : other ? others.find((x) => x.category.id === other)?.left ?? 0 : data.unassigned
@@ -241,7 +242,7 @@ function EnvelopeSheet({ e, data, onClose }: { e: EnvelopeStatus; data: Data; on
 
   return (
     <Sheet open onClose={onClose} title={c.name}>
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={(ev) => { ev.preventDefault(); once(submit) }} className="space-y-4">
         <div>
           <p className="text-[13px] text-zinc-500">{e.left < 0 ? 'Spent more than it had by' : 'Left in this envelope'}</p>
           <p className={`num mt-1 text-3xl font-semibold ${e.left < 0 ? 'text-red-600' : ''}`}>{m(Math.abs(e.left))}</p>
@@ -298,8 +299,8 @@ function SaveSheet({ data, onClose }: { data: Data; onClose: () => void }) {
   const [error, setError] = useState('')
   const free = Math.max(0, data.unassigned)
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  const once = useOnce()
+  async function submit() {
     const v = toMinor(amount || '0')
     const a = from.find((x) => x.id === fromId)
     if (!a) return setError('Add a cash, e-wallet or bank account in pesos first.')
@@ -312,7 +313,7 @@ function SaveSheet({ data, onClose }: { data: Data; onClose: () => void }) {
   }
   return (
     <Sheet open onClose={onClose} title="Add to savings">
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={(ev) => { ev.preventDefault(); once(submit) }} className="space-y-4">
         <Field label="Amount (₱)"><input autoFocus inputMode="decimal" className={`${inputCls} num`} value={amount} placeholder="0" onChange={(e) => { setAmount(digits(e.target.value)); setError('') }} /></Field>
         {free > 0 && (
           <div className="flex flex-wrap gap-2">

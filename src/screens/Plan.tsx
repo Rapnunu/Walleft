@@ -11,7 +11,7 @@ import { REPEAT_LABELS } from '../components/PlanForm'
 
 function Badge({ tone, children }: { tone: 'red' | 'zinc' | 'green'; children: React.ReactNode }) {
   const s = { red: 'bg-red-50 text-red-700', zinc: 'bg-zinc-100 text-zinc-600', green: 'bg-emerald-50 text-emerald-700' }[tone]
-  return <span className={`ml-2 rounded-md px-1.5 py-0.5 text-xs font-medium ${s}`}>{children}</span>
+  return <span className={`ml-2 shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium ${s}`}>{children}</span>
 }
 
 export function Plan({ data, onAdd, onOccurrence, onEdit }: { data: Data; onAdd: () => void; onOccurrence: (o: Occurrence) => void; onEdit: (p: Planned) => void }) {
@@ -24,7 +24,7 @@ export function Plan({ data, onAdd, onOccurrence, onEdit }: { data: Data; onAdd:
   return (
     <div>
       <PageHeader title="Plan" action={<Button onClick={onAdd}><Plus className="h-4 w-4" strokeWidth={2.5} /><span className="hidden sm:inline">Plan income or bill</span><span className="sm:hidden">Add</span></Button>} />
-      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <Card>
           <CardHeader title="Next 30 days" subtitle={`What is left leaves out savings and includes about ${formatMoney(data.usual ?? data.safe.dailyLimit, 'PHP', { hide })} a day of spending`} />
           {rows.length === 0 ? <Empty>No income or bills planned yet.</Empty> : (
@@ -39,8 +39,8 @@ export function Plan({ data, onAdd, onOccurrence, onEdit }: { data: Data; onAdd:
                         return (
                           <li key={o.planned.id + o.date}>
                             <button onClick={() => !logged && onOccurrence(o)} disabled={logged} className="flex w-full items-baseline gap-3 pb-1 text-left enabled:hover:underline">
-                              <span className="min-w-0 flex-1 truncate">
-                                {o.planned.name}
+                              <span className="flex min-w-0 flex-1 items-baseline">
+                                <span className="truncate">{o.planned.name}</span>
                                 {o.overdue && <Badge tone="red">Overdue</Badge>}
                                 {!o.overdue && isAwaited(o, data.today) && <Badge tone="zinc">Not received yet</Badge>}
                                 {logged && <Badge tone="green">Logged</Badge>}
