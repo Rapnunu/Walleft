@@ -5,6 +5,7 @@ import { db, getSettings, saveSettings, seedCategories, stamp } from '../db'
 import { addTxn, deleteTxn, setAside } from '../actions'
 import { getSyncState, linkDevice, pendingChanges, syncOnce, unlinkDevice, type Remote, type RemoteRow } from './sync'
 import { today as now } from '../lib/dates'
+import { exportJson, importJson } from '../lib/backup'
 import { envelopeStatuses, everydayTxns } from '../lib/envelopes'
 import type { Account } from '../lib/types'
 
@@ -178,5 +179,38 @@ describe('sync', () => {
     expect(s.currencies).toEqual(['USD'])
     expect(s.lock).toBeNull()
     expect(s.hideBalances).toBe(false)
+  })
+
+  it('restoring a backup while signed in reaches the account and other devices', async () => {
+    const pause = () => new Promise((r) => setTimeout(r, 5))
+    const a = cash(); await db.accounts.add(a)
+    const spend = (note: string) => addTxn({ date: today, type: 'expense', amount: 100, currency: 'PHP', accountId: a.id, note })
+    const entries = async () => (await db.txns.toArray()).filter((t) => !t.deleted).map((t) => [t.note, t.amount])
+    await spend('kept'); await saveSettings({ bufferOverride: 70000 })
+    await linkDevice(server.remote('rap'), 'rap')
+    const file = await (await exportJson()).text()
+    await pause()
+    await db.txns.toCollection().modify({ amount: 999, updatedAt: Date.now() })
+    await spend('added later'); await saveSettings({ bufferOverride: 1 })
+    await syncOnce(server.remote('rap'), 'rap')
+    await pause()
+    await importJson(file)
+    await syncOnce(server.remote('rap'), 'rap')
+    expect(await entries()).toEqual([['kept', 100]])
+    expect((await getSettings()).bufferOverride).toBe(70000)
+    await freshDevice()
+    await linkDevice(server.remote('rap'), 'rap')
+    expect(await entries()).toEqual([['kept', 100]])
+    expect((await getSettings()).bufferOverride).toBe(70000)
+  })
+
+  it('restores a backup without an account, including older files that have no settings', async () => {
+    const a = cash(); await db.accounts.add(a)
+    const file = JSON.parse(await (await exportJson()).text())
+    delete file.settings
+    await freshDevice(); await saveSettings({ bufferOverride: 5 })
+    await importJson(JSON.stringify(file))
+    expect(await db.accounts.toArray()).toEqual([a])
+    expect((await getSettings()).bufferOverride).toBe(5)
   })
 })

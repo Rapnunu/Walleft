@@ -98,7 +98,7 @@ describe('safe to spend', () => {
   it('reports a shortfall before income', () => {
     const s = safeToSpend({ now: 20000, txns: [], planned, rates: {}, today, buffer: 50000, periodMode: 'income' })
     expect(s.dailyLimit).toBe(0)
-    expect(s.shortfall).toEqual({ amount: 10000, date: '2026-12-20', belowZero: true })
+    expect(s.shortfall).toEqual({ amount: 10000, date: '2026-12-20', belowZero: true, inEnvelopes: false })
   })
   it('ignores "maybe" income in the cautious line', () => {
     const maybe = plan({ id: 'client', type: 'income', amount: 1000000, startDate: '2026-12-19', certainty: 'maybe' })
@@ -121,7 +121,7 @@ describe('auto buffer', () => {
       txn({ id: '1', type: 'expense', amount: 300000, date: '2026-12-01', categoryId: 'food' }),
       txn({ id: '2', type: 'expense', amount: 900000, date: '2026-12-02', categoryId: 'fun' }),
     ]
-    expect(autoBuffer(txns, cats, {}, '2026-12-18')).toBe(70000) // ₱3,000 / 30 × 7
+    expect(autoBuffer(txns, cats, {}, '2026-12-18')).toBe(123500) // ₱3,000 over 17 days × 7
   })
 })
 
@@ -163,10 +163,10 @@ describe('QA fixes', () => {
   const today = '2026-12-18'
   it('links a hand-logged allowance to the planned one', () => {
     const p = plan({ id: 'allow', type: 'income', amount: 300000, startDate: '2026-12-23', repeat: 'weekly', categoryId: 'allowance' })
-    expect(findPlannedMatch([p], { type: 'income', accountId: 'cash', categoryId: 'allowance', date: '2026-12-22' })).toEqual({ planned: p, date: '2026-12-23' })
-    expect(findPlannedMatch([p], { type: 'income', accountId: 'gcash', categoryId: 'allowance', date: '2026-12-22' })).toBeNull()
-    expect(findPlannedMatch([p], { type: 'income', accountId: 'cash', categoryId: 'allowance', date: '2026-12-18' })).toBeNull()
-    expect(findPlannedMatch([{ ...p, handled: ['2026-12-23'] }], { type: 'income', accountId: 'cash', categoryId: 'allowance', date: '2026-12-23' })).toBeNull()
+    expect(findPlannedMatch([p], { type: 'income', amount: 300000, accountId: 'cash', categoryId: 'allowance', date: '2026-12-22' })).toEqual({ planned: p, date: '2026-12-23' })
+    expect(findPlannedMatch([p], { type: 'income', amount: 300000, accountId: 'gcash', categoryId: 'allowance', date: '2026-12-22' })).toBeNull()
+    expect(findPlannedMatch([p], { type: 'income', amount: 300000, accountId: 'cash', categoryId: 'allowance', date: '2026-12-18' })).toBeNull()
+    expect(findPlannedMatch([{ ...p, handled: ['2026-12-23'] }], { type: 'income', amount: 300000, accountId: 'cash', categoryId: 'allowance', date: '2026-12-23' })).toBeNull()
   })
   it("doesn't count balance adjustments as spending", () => {
     const txns = [txn({ id: 'a', type: 'expense', amount: 10000, date: today, adjustment: true }), txn({ id: 'b', type: 'expense', amount: 500, date: today, categoryId: 'food' })]

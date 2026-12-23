@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import { importJson } from '../lib/backup'
 import { db, saveSettings, seedCategories, stamp } from '../db'
-import { addDays, today } from '../lib/dates'
+import { addDays, label, today } from '../lib/dates'
+import { nextPayday } from '../lib/schedule'
 import { toMinor } from '../lib/money'
+import { useOnce } from '../lib/useOnce'
 import type { Account, AccountType, Planned, Repeat } from '../lib/types'
 import { ArrowLeft, ArrowRight, CalendarDays, Gauge, Mail, Plus, ShieldCheck, Upload } from 'lucide-react'
 import { cloudConfigured } from '../cloud/neon'
@@ -25,6 +27,7 @@ export function Onboarding({ onSignIn }: { onSignIn?: () => void }) {
   const [next, setNext] = useState(addDays(today(), 1))
   const [into, setInto] = useState(0)
   const [error, setError] = useState('')
+  const once = useOnce()
   const file = useRef<HTMLInputElement>(null)
 
   async function finish(withIncome: boolean) {
@@ -131,10 +134,11 @@ export function Onboarding({ onSignIn }: { onSignIn?: () => void }) {
                   </select>
                 </Field>
               </div>
+              {repeat === 'semimonthly' && nextPayday(next) !== next && <Notice>The first one will be on {label(nextPayday(next))}, because this repeats on the 15th and 30th.</Notice>}
               {kind === 'Client pay' && <Notice>Paid in dollars? Add a USD account later in Accounts and plan it there.</Notice>}
               <div className="space-y-2">
-                <Button className="w-full" onClick={() => finish(true)} disabled={toMinor(amount) <= 0}>Start using Walleft</Button>
-                <Button kind="ghost" className="w-full" onClick={() => finish(false)}>Skip for now</Button>
+                <Button className="w-full" onClick={() => once(() => finish(true))} disabled={toMinor(amount) <= 0}>Start using Walleft</Button>
+                <Button kind="ghost" className="w-full" onClick={() => once(() => finish(false))}>Skip for now</Button>
               </div>
             </Card>
           )}

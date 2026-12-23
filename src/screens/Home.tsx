@@ -4,7 +4,6 @@ import { useCountUp } from '../components/motion'
 import { saveSettings } from '../db'
 import type { Data } from '../useData'
 import { addDays, diffDays, label } from '../lib/dates'
-import { forecast } from '../lib/forecast'
 import { upcoming, type Occurrence } from '../lib/schedule'
 import { visibleTips, type Tip } from '../lib/tips'
 import { Button, Card, CardHeader, Money, Notice, Segmented } from '../components/ui'
@@ -25,9 +24,11 @@ export function Home({ data, onTip, onPlan, onEnvelopes, onOccurrence }: { data:
   const [horizon, setHorizon] = useState<'7' | '14' | '30'>('14')
   const hide = settings.hideBalances && !revealed
   const m = (v: number) => formatMoney(v, 'PHP', { hide })
-  const fc = forecast(data.total, data.plannedAndFuture, data.rates, today, Number(horizon))
+  const fc = data.outlook(Number(horizon))
   const next = upcoming(data.planned, today, addDays(today, 30)).slice(0, 4)
-  const tips = settings.tipsEnabled ? visibleTips(data.tips, settings.dismissedTips, today) : []
+  const tips = settings.tipsEnabled ? visibleTips(data.tips.filter((t) => t.kind !== 'late'), settings.dismissedTips, today) : []
+  // Late income changes the limit itself, so it is shown with the limit and can't be dismissed.
+  const late = data.tips.find((t) => t.kind === 'late')
   const dismiss = (t: Tip, forever: boolean) =>
     saveSettings({ dismissedTips: { ...settings.dismissedTips, [forever ? `kind:${t.kind}` : t.key]: forever ? 'forever' : today } })
 
@@ -46,7 +47,7 @@ export function Home({ data, onTip, onPlan, onEnvelopes, onOccurrence }: { data:
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5 lg:gap-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-5">
         <div className="space-y-4 lg:col-span-3 lg:space-y-5">
           <section className="rounded-3xl bg-zinc-950 p-6 text-white md:p-7">
             <div className="flex items-center justify-between">
@@ -67,14 +68,20 @@ export function Home({ data, onTip, onPlan, onEnvelopes, onOccurrence }: { data:
             <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={Math.round(used * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Today's limit used">
               <div className={`anim-grow-x h-full rounded-full transition-[width] duration-500 ${over ? 'bg-amber-300' : 'bg-white'}`} style={{ width: `${used * 100}%` }} />
             </div>
+            {late && (
+              <p className="mt-4 text-sm leading-relaxed text-zinc-300">{hide ? maskAmounts(late.text) : late.text} <button onClick={() => onTip(late)} className="font-medium text-white underline underline-offset-2">{late.actionLabel}</button></p>
+            )}
+            {!safe.nextIncome && !late && settings.periodMode === 'income' && (
+              <p className="mt-4 text-sm leading-relaxed text-zinc-300">No sure income is planned, so your money is spread over the next 30 days. <button onClick={onPlan} className="font-medium text-white underline underline-offset-2">Plan income</button></p>
+            )}
             {safe.extra > 0 && safe.nextIncome && settings.periodMode === 'income' && (
-              <p className="mt-4 text-sm leading-relaxed text-zinc-300">Stay within this and about <b className="num font-semibold text-emerald-400">{m(safe.extra)}</b> is still left when your next income arrives. <button onClick={onEnvelopes} className="font-medium text-white underline underline-offset-2">Save some of it</button></p>
+              <p className="mt-4 text-sm leading-relaxed text-zinc-300">Stay within this and about <b className="num font-semibold text-emerald-400">{m(safe.extra)}</b> is still spare a month from now. <button onClick={onEnvelopes} className="font-medium text-white underline underline-offset-2">Save some of it</button></p>
             )}
             <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-white/10 pt-5">
               <div><dt className="text-xs text-zinc-500">In envelopes</dt><dd className="mt-1 text-[15px] font-semibold md:text-base"><Money value={data.inEnvelopes} hide={hide} animate /></dd></div>
               <div><dt className="flex items-center gap-1 text-xs text-zinc-500">Savings <Lock className="h-3 w-3" aria-label="protected" /></dt><dd className="mt-1 text-[15px] font-semibold md:text-base"><Money value={data.savings} hide={hide} animate /></dd></div>
               <div>
-                <dt className="text-xs text-zinc-500">{settings.periodMode === 'weekly' || !safe.nextIncome ? 'Period ends' : 'Next income'}</dt>
+                <dt className="text-xs text-zinc-500">{settings.periodMode === 'weekly' ? 'Period ends' : safe.nextIncome ? 'Next income' : 'Has to last until'}</dt>
                 <dd className="mt-1 text-[15px] font-semibold md:text-base">
                   {settings.periodMode === 'income' && safe.nextIncome ? (incomeDays === 1 ? 'Tomorrow' : `In ${incomeDays} days`) : label(safe.periodEnd, today)}
                 </dd>
@@ -86,7 +93,7 @@ export function Home({ data, onTip, onPlan, onEnvelopes, onOccurrence }: { data:
           <EnvelopesCard data={data} m={m} onOpen={onEnvelopes} />
 
           <Card>
-            <CardHeader title="Forecast" subtitle={`${m(data.total)} in total today, with planned income and bills`}
+            <CardHeader title="Forecast" subtitle={`${m(data.everyday)} now, with your plans and about ${m(data.usual ?? safe.dailyLimit)} a day of spending`}
               action={<Segmented className="w-40 shrink-0" value={horizon} onChange={setHorizon} options={[{ value: '7', label: '7D' }, { value: '14', label: '14D' }, { value: '30', label: '30D' }]} />} />
             <ForecastChart days={fc.days} buffer={safe.buffer} hide={hide} today={today} />
           </Card>
@@ -133,7 +140,7 @@ export function Home({ data, onTip, onPlan, onEnvelopes, onOccurrence }: { data:
                       <CatIcon category={cat(o.planned.categoryId) ?? { name: '', group: o.planned.type === 'income' ? 'income' : 'need' }} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{o.planned.name}</span>
-                        <span className={`block text-xs ${o.overdue ? 'text-red-600' : 'text-zinc-500'}`}>{o.overdue ? `Overdue since ${label(o.date, today)}` : label(o.date, today)}</span>
+                        <span className={`block text-xs ${o.overdue ? 'text-red-600' : 'text-zinc-500'}`}>{o.overdue ? `Overdue since ${label(o.date, today).replace('Yesterday', 'yesterday')}` : label(o.date, today)}</span>
                       </span>
                       <Money value={o.planned.type === 'income' ? o.planned.amount : -o.planned.amount} currency={o.planned.currency} sign hide={hide}
                         className={`text-sm font-semibold ${o.planned.type === 'income' ? 'text-emerald-600' : 'text-zinc-900'}`} />
@@ -156,10 +163,11 @@ function Breakdown({ data, m }: { data: Data; m: (v: number) => string }) {
   const rows: [string, string][] = [
     ['Cash, e-wallets and banks', m(p.everyday)],
     ...(p.envelopes > 0 ? [['Set aside in envelopes', `− ${m(p.envelopes)}`] as [string, string]] : []),
-    ...(p.bills > 0 ? [[`Bills ${safe.nextIncome && data.settings.periodMode === 'income' ? 'before your next income' : 'this week'}`, `− ${m(p.bills)}`] as [string, string]] : []),
+    ...(p.bills > 0 ? [[`Bills ${data.settings.periodMode === 'weekly' ? 'this week' : safe.nextIncome ? 'before your next income' : 'in the next 30 days'}`, `− ${m(p.bills)}`] as [string, string]] : []),
     ['Buffer for needs', `− ${m(safe.buffer)}`],
     ['Free money', m(p.spendable)],
-    [safe.capped ? 'Kept near what you normally spend a day' : `Split over ${safe.days} day${safe.days === 1 ? '' : 's'}`, `${m(safe.dailyLimit)} a day`],
+    ...(safe.ahead ? [[`Left by ${label(safe.ahead.date, data.today)}, after later income and bills`, m(safe.ahead.spendable)] as [string, string]] : []),
+    [safe.ahead ? `Split over the ${safe.ahead.days} days until then` : safe.capped ? 'Kept near what you normally spend a day' : `Split over ${safe.days} day${safe.days === 1 ? '' : 's'}`, `${m(safe.dailyLimit)} a day`],
   ]
   return (
     <details className="group mt-5 border-t border-white/10 pt-4 text-[13px] text-zinc-400">

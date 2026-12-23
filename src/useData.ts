@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { db } from './db'
 import { today as todayFn } from './lib/dates'
 import { accountBalances, futureAsPlanned, moneyToday, totalInBase, type Rates } from './lib/forecast'
@@ -17,6 +17,25 @@ export function useSettings(): Settings | undefined {
 
 const NONE: never[] = []
 
+/** The current day. Moves on by itself when midnight passes or the app is opened again. */
+function useToday(): string {
+  const [day, setDay] = useState(() => todayFn())
+  useEffect(() => {
+    const check = () => setDay(todayFn())
+    const timer = setInterval(check, 30_000)
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('focus', check)
+    window.addEventListener('pageshow', check)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('focus', check)
+      window.removeEventListener('pageshow', check)
+    }
+  }, [])
+  return day
+}
+
 export function useData() {
   const accountsAll = useLiveQuery(() => db.accounts.toArray()) ?? NONE
   const categoriesAll = useLiveQuery(() => db.categories.toArray()) ?? NONE
@@ -24,7 +43,7 @@ export function useData() {
   const plannedAll = useLiveQuery(() => db.planned.toArray()) ?? NONE
   const fx = useLiveQuery(() => db.fx.toArray()) ?? NONE
   const settings = useSettings()
-  const today = todayFn()
+  const today = useToday()
 
   return useMemo(() => {
     const accounts = accountsAll.filter((a) => !a.deleted).sort((a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name))
@@ -32,7 +51,7 @@ export function useData() {
     const categories = categoriesAll.filter((c) => !c.deleted).sort((a, b) => a.createdAt - b.createdAt || rank(a.name) - rank(b.name))
     const txns = txnsAll.filter((t) => !t.deleted)
     const planned = plannedAll.filter((p) => !p.deleted)
-    const plannedAndFuture = [...planned, ...futureAsPlanned(txns, today)]
+    const plannedAndFuture = [...planned, ...futureAsPlanned(txns, today, accounts)]
     const rates: Rates = Object.fromEntries(fx.map((r) => [r.currency, r.rate]))
     const s = settings ?? DEFAULT_SETTINGS
     const balances = accountBalances(accounts, txns, today)

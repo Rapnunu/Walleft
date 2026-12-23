@@ -75,6 +75,8 @@ export interface Planned extends Row {
   certainty: Certainty
   /** Occurrence dates already recorded as transactions or skipped. */
   handled: Day[]
+  /** For what is left of a part payment: the transaction that covered the first part. */
+  restOf?: string
 }
 
 export interface FxRate {

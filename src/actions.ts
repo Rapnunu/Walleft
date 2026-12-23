@@ -1,42 +1,110 @@
 import { db, stamp } from './db'
 import { today } from './lib/dates'
 import { withAdded } from './lib/envelopes'
-import { findPlannedMatch, type Occurrence } from './lib/schedule'
+import { findPlannedMatch, rescheduled, type Occurrence, type PlanLink } from './lib/schedule'
 import type { Account, Planned, Txn } from './lib/types'
 
-/** Add an entry. Returns the planned item it was matched to, if any. */
-export async function addTxn(t: Omit<Txn, 'id' | 'createdAt' | 'updatedAt'>): Promise<string | null> {
+type NewTxn = Omit<Txn, 'id' | 'createdAt' | 'updatedAt'>
+type Undo = () => Promise<void>
+
+/** What an entry was recorded for. With `keepRest`, a smaller amount leaves the difference on the plan. */
+export type Link = PlanLink & { keepRest?: boolean }
+
+export interface Added {
+  /** The planned item it was recorded for, if any. */
+  matched: string | null
+  undo: Undo
+}
+
+/** Later than the row's last edit, so sync always sees the newer one. */
+const after = (row: { updatedAt: number }) => Math.max(Date.now(), row.updatedAt + 1)
+
+/** Add an entry. Without `link` it looks for a planned item it stands for; `null` means it is for none. */
+export async function addTxn(t: NewTxn, link?: Link | null): Promise<Added> {
   return db.transaction('rw', db.txns, db.planned, async () => {
-    const match = !t.plannedId && !t.adjustment ? findPlannedMatch(await db.planned.toArray(), t) : null
-    if (match) {
-      await db.planned.update(match.planned.id, { handled: [...match.planned.handled, match.date], updatedAt: Date.now() })
-      await db.txns.add(stamp({ ...t, plannedId: match.planned.id, plannedDate: match.date }))
-      return match.planned.name
+    const plans = await db.planned.toArray()
+    const l: Link | null = link !== undefined ? link : !t.plannedId && !t.adjustment ? findPlannedMatch(plans, t) : null
+    const p = l && plans.find((x) => x.id === l.planned.id)
+    const row = stamp(l && p ? { ...t, plannedId: p.id, plannedDate: l.date } : t) as Txn
+    await db.txns.add(row)
+    if (l && p) {
+      await db.planned.update(p.id, { handled: [...p.handled, l.date], updatedAt: after(p) })
+      const rest = p.amount - t.amount
+      if (l.keepRest && rest > 0) {
+        await db.planned.add(stamp({
+          name: `${p.name.replace(/ \(rest\)$/, '')} (rest)`, type: p.type, amount: rest, currency: p.currency, accountId: p.accountId, categoryId: p.categoryId,
+          // Nobody knows when the rest of an income comes. Due today means it isn't counted until received.
+          startDate: p.type === 'income' || l.date < today() ? today() : l.date, repeat: 'none', certainty: p.certainty, handled: [], restOf: row.id,
+        }) as Planned)
+      }
     }
-    await db.txns.add(stamp(t))
-    return null
+    return { matched: p?.name ?? null, undo: async () => { await deleteTxn(row) } }
   })
 }
 
-export async function updateTxn(id: string, patch: Partial<Txn>): Promise<void> {
-  await db.txns.update(id, { ...patch, updatedAt: Date.now() })
+/** What is still planned after a part payment, if it hasn't been recorded or removed since. */
+async function restOf(id: string): Promise<Planned | undefined> {
+  return db.planned.filter((p) => p.restOf === id && !p.deleted && p.handled.length === 0).first()
 }
 
-export async function deleteTxn(t: Txn): Promise<void> {
-  await db.transaction('rw', db.txns, db.planned, async () => {
-    await db.txns.update(t.id, { deleted: true, updatedAt: Date.now() })
-    // Deleting a recorded planned item puts it back on the plan.
-    if (t.plannedId) {
-      const p = await db.planned.get(t.plannedId)
-      const day = t.plannedDate ?? t.date
-      if (p) await db.planned.update(p.id, { handled: p.handled.filter((d) => d !== day), updatedAt: Date.now() })
+/**
+ * Change an entry. Moving it to another type or category means it wasn't for its planned
+ * item after all, so that item goes back on the plan; its name is returned as `unlinked`.
+ */
+export async function updateTxn(id: string, patch: Partial<Txn>): Promise<{ unlinked: string | null }> {
+  return db.transaction('rw', db.txns, db.planned, async () => {
+    const before = await db.txns.get(id)
+    if (!before) return { unlinked: null }
+    const rest = await restOf(id)
+    const p = before.plannedId ? await db.planned.get(before.plannedId) : undefined
+    const now = { ...before, ...patch }
+    if (p && !p.deleted && (now.type !== p.type || (before.categoryId && now.categoryId !== before.categoryId && now.categoryId !== p.categoryId))) {
+      await db.txns.update(id, { ...patch, plannedId: undefined, plannedDate: undefined, updatedAt: after(before) })
+      await db.planned.update(p.id, { handled: p.handled.filter((d) => d !== (before.plannedDate ?? before.date)), updatedAt: after(p) })
+      if (rest) await db.planned.update(rest.id, { deleted: true, updatedAt: after(rest) })
+      return { unlinked: p.name }
     }
+    await db.txns.update(id, { ...patch, updatedAt: after(before) })
+    if (rest && patch.amount !== undefined) {
+      const amount = rest.amount + before.amount - patch.amount
+      await db.planned.update(rest.id, amount > 0 ? { amount, updatedAt: after(rest) } : { deleted: true, updatedAt: after(rest) })
+    }
+    return { unlinked: null }
+  })
+}
+
+/** Delete an entry. Returns a way to bring it back. */
+export async function deleteTxn(t: Txn): Promise<Undo> {
+  return db.transaction('rw', db.txns, db.planned, async () => {
+    const row = await db.txns.get(t.id)
+    if (!row || row.deleted) return async () => {}
+    const rest = await restOf(t.id)
+    const p = row.plannedId ? await db.planned.get(row.plannedId) : undefined
+    const day = row.plannedDate ?? row.date
+    await db.txns.update(row.id, { deleted: true, updatedAt: after(row) })
+    // Deleting a recorded planned item puts it back on the plan, in full.
+    if (p) await db.planned.update(p.id, { handled: p.handled.filter((d) => d !== day), updatedAt: after(p) })
+    if (rest) await db.planned.update(rest.id, { deleted: true, updatedAt: after(rest) })
+    return () => db.transaction('rw', db.txns, db.planned, async () => {
+      const gone = await db.txns.get(row.id)
+      if (!gone?.deleted) return
+      await db.txns.update(row.id, { deleted: undefined, updatedAt: after(gone) })
+      const plan = p && (await db.planned.get(p.id))
+      if (plan && !plan.handled.includes(day)) await db.planned.update(plan.id, { handled: [...plan.handled, day], updatedAt: after(plan) })
+      const left = rest && (await db.planned.get(rest.id))
+      if (left) await db.planned.update(left.id, { deleted: undefined, updatedAt: after(left) })
+    })
   })
 }
 
 export async function savePlanned(p: Omit<Planned, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }): Promise<void> {
-  if (p.id) await db.planned.update(p.id, { ...p, updatedAt: Date.now() })
-  else {
+  if (p.id) {
+    const id = p.id
+    await db.transaction('rw', db.planned, async () => {
+      const before = await db.planned.get(id)
+      await db.planned.update(id, { ...p, handled: before ? rescheduled(before, p, today()) : p.handled, updatedAt: Date.now() })
+    })
+  } else {
     const { id: _omit, ...rest } = p
     void _omit
     await db.planned.add(stamp(rest) as Planned)
@@ -48,23 +116,22 @@ export async function deletePlanned(id: string): Promise<void> {
 }
 
 /** Record a planned occurrence as a real transaction (amount can differ from the plan). */
-export async function markDone(o: Occurrence, amount: number, rate?: number): Promise<void> {
+export async function markDone(o: Occurrence, amount: number, opts: { rate?: number; keepRest?: boolean } = {}): Promise<Added> {
   const p = o.planned
   // Recorded on the day it is actually paid or received, early or late.
-  const date = today()
-  await db.transaction('rw', db.txns, db.planned, async () => {
-    await db.txns.add(stamp({
-      date, type: p.type, amount, currency: p.currency, accountId: p.accountId, categoryId: p.categoryId,
-      note: p.name, plannedId: p.id, plannedDate: o.date, fxRateToPhp: rate,
-    } as Omit<Txn, 'id' | 'createdAt' | 'updatedAt'>))
-    const fresh = await db.planned.get(p.id)
-    if (fresh) await db.planned.update(p.id, { handled: [...fresh.handled, o.date], updatedAt: Date.now() })
-  })
+  return addTxn({
+    date: today(), type: p.type, amount, currency: p.currency, accountId: p.accountId, categoryId: p.categoryId, note: p.name, fxRateToPhp: opts.rate,
+  }, { planned: p, date: o.date, keepRest: opts.keepRest })
 }
 
-export async function skip(o: Occurrence): Promise<void> {
-  const fresh = await db.planned.get(o.planned.id)
-  if (fresh) await db.planned.update(fresh.id, { handled: [...fresh.handled, o.date], updatedAt: Date.now() })
+/** Leave one occurrence out. Returns a way to bring it back. */
+export async function skip(o: Occurrence): Promise<Undo> {
+  const set = (change: (handled: string[]) => string[]) => db.transaction('rw', db.planned, async () => {
+    const fresh = await db.planned.get(o.planned.id)
+    if (fresh) await db.planned.update(fresh.id, { handled: change(fresh.handled), updatedAt: after(fresh) })
+  })
+  await set((h) => [...h, o.date])
+  return () => set((h) => h.filter((d) => d !== o.date))
 }
 
 /** Move money between envelopes. `null` stands for money that isn't set aside. */

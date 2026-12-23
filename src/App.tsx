@@ -99,6 +99,7 @@ export default function App() {
     if (t.action.kind === 'plan') setTab('plan')
     else if (t.action.kind === 'dashboard') setTab('dashboard')
     else if (t.action.kind === 'envelopes') setTab('envelopes')
+    else if (t.action.kind === 'occurrence') setOcc(t.action.occurrence)
     else if (t.action.kind === 'add') setAdd({ preset: t.action.preset })
     else setPlanForm({ preset: { ...t.action.preset, type: 'expense' } })
   }

@@ -52,7 +52,7 @@ export function History({ data, accountFilter, onEdit }: { data: Data; accountFi
         </select>
       </div>
 
-      {list.length === 0 ? <Card><Empty>No entries yet. Add one with the + button.</Empty></Card> : (
+      {list.length === 0 ? <Card><Empty>{data.txns.length === 0 ? 'No entries yet. Add one with the + button.' : 'No entries match. Try another search or filter.'}</Empty></Card> : (
         <div className="space-y-4">
           {[...byDay].map(([day, rows]) => (
             <section key={day}>

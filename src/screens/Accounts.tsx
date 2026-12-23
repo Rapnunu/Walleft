@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Pencil, Plus } from 'lucide-react'
-import { addTxn } from '../actions'
+import { Pencil, Plus, Scale } from 'lucide-react'
+import { BalanceSheet } from '../components/BalanceSheet'
 import { db, stamp } from '../db'
+import { useOnce } from '../lib/useOnce'
 import type { Data } from '../useData'
-import { today } from '../lib/dates'
-import { BASE, COMMON_CURRENCIES, fromMinor, toBase, toMinor } from '../lib/money'
+import { BASE, COMMON_CURRENCIES, toBase, toMinor } from '../lib/money'
 import { rateOf } from '../lib/forecast'
 import type { Account, AccountType } from '../lib/types'
 import { Button, Field, inputCls, Money, Notice, PageHeader, Sheet } from '../components/ui'
@@ -17,8 +17,10 @@ const typeLabel = (t: AccountType) => TYPES.find((x) => x.value === t)?.label ??
 
 export function Accounts({ data, onOpen }: { data: Data; onOpen: (accountId: string) => void }) {
   const [editing, setEditing] = useState<Account | 'new' | null>(null)
+  const [checking, setChecking] = useState<string | null>(null)
   const hide = data.settings.hideBalances
   const active = data.accounts.filter((a) => !a.archived)
+  const archived = data.accounts.filter((a) => a.archived)
   return (
     <div>
       <PageHeader title="Accounts" subtitle="Cash, e-wallets, banks and savings"
@@ -27,8 +29,13 @@ export function Accounts({ data, onOpen }: { data: Data; onOpen: (accountId: str
         <p className="text-[13px] text-zinc-400">Total balance in pesos</p>
         <Money value={data.total} hide={hide} animate className="mt-2 block text-4xl font-semibold tracking-tight md:text-5xl" />
         <p className="mt-2 text-sm text-zinc-400">Across {active.length} account{active.length === 1 ? '' : 's'}</p>
+        {active.length > 0 && (
+          <button onClick={() => setChecking(active[0].id)} className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl bg-white/10 px-3.5 text-[13px] font-medium text-white hover:bg-white/20">
+            <Scale className="h-4 w-4" />Does this match your real money?
+          </button>
+        )}
       </section>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
         {active.map((a) => {
           const bal = data.balances[a.id] ?? 0
           return (
@@ -51,46 +58,51 @@ export function Accounts({ data, onOpen }: { data: Data; onOpen: (accountId: str
           )
         })}
       </ul>
-      <p className="mt-4 text-center text-xs text-zinc-500">Tap an account to see its history. {data.accounts.some((a) => a.archived) ? 'Archived accounts are hidden.' : ''}</p>
-      <AccountForm open={editing !== null} account={editing === 'new' ? undefined : editing ?? undefined} data={data} onClose={() => setEditing(null)} />
+      <p className="mt-4 text-center text-xs text-zinc-500">Tap an account to see its history.</p>
+      {archived.length > 0 && (
+        <section className="mt-6">
+          <h2 className="text-[13px] font-medium text-zinc-700">Archived</h2>
+          <p className="mt-0.5 text-[13px] text-zinc-500">Not counted in your balance or daily limit. Tap one to bring it back.</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {archived.map((a) => <li key={a.id}><Button size="sm" kind="outline" onClick={() => setEditing(a)}>{a.name}</Button></li>)}
+          </ul>
+        </section>
+      )}
+      <AccountForm open={editing !== null} account={editing === 'new' ? undefined : editing ?? undefined} data={data} onClose={() => setEditing(null)} onCheck={(id) => { setEditing(null); setChecking(id) }} />
+      {checking && <BalanceSheet data={data} accountId={checking} onPick={setChecking} onClose={() => setChecking(null)} />}
     </div>
   )
 }
 
-export function AccountForm({ open, onClose, account, data }: { open: boolean; onClose: () => void; account?: Account; data: Data }) {
+function AccountForm({ open, onClose, onCheck, account, data }: { open: boolean; onClose: () => void; onCheck: (id: string) => void; account?: Account; data: Data }) {
   const [name, setName] = useState('')
   const [type, setType] = useState<AccountType>('cash')
   const [currency, setCurrency] = useState('PHP')
   const [balance, setBalance] = useState('')
   const [key, setKey] = useState<string | null>(null)
+  const once = useOnce()
   const id = account?.id ?? 'new'
   if (open && key !== id) {
     setKey(id)
     setName(account?.name ?? ''); setType(account?.type ?? 'cash'); setCurrency(account?.currency ?? 'PHP')
-    setBalance(account ? String(fromMinor(data.balances[account.id] ?? 0)) : '')
+    setBalance('')
   }
   if (!open && key !== null) setKey(null)
   const currencies = ['PHP', ...new Set([...data.settings.currencies, ...COMMON_CURRENCIES])]
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault()
+  async function save() {
     if (!name.trim()) return
-    const target = toMinor(balance || '0')
     if (account) {
       await db.accounts.update(account.id, { name: name.trim().slice(0, 40), type, updatedAt: Date.now() })
-      const diff = target - (data.balances[account.id] ?? 0)
-      if (diff !== 0) {
-        await addTxn({ date: today(), type: diff > 0 ? 'income' : 'expense', amount: Math.abs(diff), currency: account.currency, accountId: account.id, note: 'Balance adjustment', adjustment: true })
-      }
     } else {
-      await db.accounts.add(stamp({ name: name.trim().slice(0, 40), type, currency, openingBalance: target }) as Account)
+      await db.accounts.add(stamp({ name: name.trim().slice(0, 40), type, currency, openingBalance: toMinor(balance || '0') }) as Account)
     }
     onClose()
   }
 
   return (
     <Sheet open={open} onClose={onClose} title={account ? `Edit ${account.name}` : 'New account'}>
-      <form onSubmit={save} className="space-y-4">
+      <form onSubmit={(e) => { e.preventDefault(); once(save) }} className="space-y-4">
         <Field label="Name"><input className={inputCls} value={name} maxLength={40} placeholder="GCash, BDO, Cash wallet" onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Type">
           <div className="flex flex-wrap gap-2">
@@ -108,9 +120,11 @@ export function AccountForm({ open, onClose, account, data }: { open: boolean; o
               {currencies.map((c) => <option key={c}>{c}</option>)}
             </select>
           </Field>
-          <Field label={account ? 'Actual balance now' : 'Balance now'}><input inputMode="decimal" className={inputCls} value={balance} onChange={(e) => setBalance(e.target.value.replace(/[^0-9.-]/g, ''))} /></Field>
+          {account ? (
+            <Field label="Balance"><Button kind="outline" className="w-full" onClick={() => onCheck(account.id)}>Check balance</Button></Field>
+          ) : <Field label="Balance now"><input inputMode="decimal" className={inputCls} value={balance} onChange={(e) => setBalance(e.target.value.replace(/[^0-9.-]/g, ''))} /></Field>}
         </div>
-        <Notice>{account ? 'Changing the balance adds a "Balance adjustment" entry so your history stays correct. It is not counted as spending.' : 'Only a nickname and balance are stored. Never enter account numbers or PINs.'}</Notice>
+        {!account && <Notice>Only a nickname and balance are stored. Never enter account numbers or PINs.</Notice>}
         <div className="flex gap-2 pt-1">
           {account && <Button kind="outline" onClick={async () => { await db.accounts.update(account.id, { archived: !account.archived, updatedAt: Date.now() }); onClose() }}>{account.archived ? 'Unarchive' : 'Archive'}</Button>}
           <Button type="submit" className="flex-1">Save</Button>

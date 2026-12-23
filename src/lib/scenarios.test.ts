@@ -34,30 +34,30 @@ function run(opts: { accounts?: Account[]; txns?: Txn[]; planned?: Planned[]; ca
 type Day = string
 
 describe('safe to spend', () => {
-  it('new user with no income planned uses the rest of the week, but never less than 7 days', () => {
+  it('new user with no income planned spreads the money over today and the next 30 days', () => {
     const { safe } = run({})
-    expect(safe.days).toBe(6)
-    expect(safe.dailyLimit).toBe(P(357)) // (3000 - 500) / 7, rounded down to whole pesos
+    expect(safe.days).toBe(31)
+    expect(safe.dailyLimit).toBe(P(80)) // (3000 - 500) / 31, rounded down to whole pesos
     expect(safe.nextIncome).toBeNull()
   })
   it('on a Sunday the week period is one day', () => {
     const sunday = '2026-12-27'
     expect(weekday(sunday)).toBe(0)
-    const { safe } = run({ today: sunday })
+    const { safe } = run({ today: sunday, periodMode: 'weekly' })
     expect(safe.days).toBe(1)
-    expect(safe.dailyLimit).toBe(P(357)) // not all ₱2,500 at once
+    expect(safe.dailyLimit).toBe(P(80)) // not all ₱2,500 at once
   })
-  it('weekly allowance tomorrow: the limit stays near a day of allowance', () => {
+  it('weekly allowance tomorrow: the limit can be kept up for a month', () => {
     const { safe } = run({ planned: [plan({ id: 'allow', type: 'income', amount: P(3000), startDate: addDays(TODAY, 1), repeat: 'weekly' })] })
     expect(safe.days).toBe(1)
-    expect(safe.dailyLimit).toBe(P(428)) // 3000 / 7, not all ₱2,500 that is free
-    expect(safe.capped).toBe(true)
-    expect(safe.extra).toBe(P(2072))
+    // Just before the payday in 29 days: (2500 + 4 × 3000) / 29. Not all ₱2,500 that is free.
+    expect(safe.dailyLimit).toBe(P(500))
+    expect(safe.ahead).toEqual({ date: addDays(TODAY, 28), days: 29, spendable: P(14500) })
   })
-  it('a bill before payday lowers the limit, a bill after payday does not', () => {
+  it('a bill before payday lowers the limit, one the next income easily covers does not', () => {
     const payday = addDays(TODAY, 5)
-    const before = run({ planned: [plan({ id: 'pay', type: 'income', amount: P(5000), startDate: payday }), plan({ id: 'rent', type: 'expense', amount: P(1000), startDate: addDays(TODAY, 2) })] })
-    const after = run({ planned: [plan({ id: 'pay', type: 'income', amount: P(5000), startDate: payday }), plan({ id: 'rent', type: 'expense', amount: P(1000), startDate: addDays(TODAY, 7) })] })
+    const before = run({ planned: [plan({ id: 'pay', type: 'income', amount: P(5000), startDate: payday, repeat: 'weekly' }), plan({ id: 'rent', type: 'expense', amount: P(1000), startDate: addDays(TODAY, 2) })] })
+    const after = run({ planned: [plan({ id: 'pay', type: 'income', amount: P(5000), startDate: payday, repeat: 'weekly' }), plan({ id: 'rent', type: 'expense', amount: P(1000), startDate: addDays(TODAY, 7) })] })
     expect(before.safe.dailyLimit).toBe(P(300)) // (3000 - 1000 - 500) / 5
     expect(after.safe.dailyLimit).toBe(P(500)) // (3000 - 500) / 5
   })
@@ -82,21 +82,21 @@ describe('safe to spend', () => {
   })
   it("today's spending does not shrink today's limit, and tomorrow's limit adjusts", () => {
     const txns = [txn({ id: 'lunch', type: 'expense', amount: P(200), date: TODAY })]
-    const { safe } = run({ txns, planned: [plan({ id: 'pay', type: 'income', amount: P(5000), startDate: addDays(TODAY, 5) })] })
+    const { safe } = run({ txns, planned: [plan({ id: 'pay', type: 'income', amount: P(5000), startDate: addDays(TODAY, 5), repeat: 'weekly' })] })
     expect(safe.dailyLimit).toBe(P(500))
     expect(safe.leftToday).toBe(P(300))
     expect(safe.tomorrowLimit).toBe(P(575)) // (2500 spendable - 200 spent) / 4 days left
   })
-  it('overdue income from last week counts as arriving today', () => {
+  it('income that is late is not counted until it is recorded', () => {
     const { safe } = run({ planned: [plan({ id: 'late', type: 'income', amount: P(1000), startDate: addDays(TODAY, -3) })] })
-    expect(safe.lowest.balance).toBe(P(4000))
+    expect(safe.lowest.balance).toBe(P(3000))
   })
   it('handled occurrences are not counted again', () => {
     const p = plan({ id: 'allow', type: 'income', amount: P(1000), startDate: addDays(TODAY, -7), repeat: 'weekly', handled: [addDays(TODAY, -7)] })
     const fc = forecast(P(3000), [p], {}, TODAY, 8)
-    // Last week's is handled, so only today's and next week's count.
-    expect(fc.days[0].balance).toBe(P(4000))
-    expect(fc.days[7].balance).toBe(P(5000))
+    // Last week's is handled, and today's hasn't arrived yet.
+    expect([fc.days[0].balance, fc.days[0].hopeful]).toEqual([P(3000), P(4000)])
+    expect([fc.days[7].balance, fc.days[7].hopeful]).toEqual([P(4000), P(5000)])
   })
   it('a planned expense paid from a USD account uses the exchange rate', () => {
     const accounts = [acct('cash', P(3000)), acct('usd', 10000, 'USD')]
@@ -147,7 +147,7 @@ describe('buffer', () => {
       txn({ id: 'f', type: 'expense', amount: P(2999), date: addDays(TODAY, -2), categoryId: 'food' }),
       txn({ id: 'w', type: 'expense', amount: P(9000), date: addDays(TODAY, -2), categoryId: 'fun' }),
     ]
-    expect(autoBuffer(txns, cats, {}, TODAY)).toBe(P(700)) // 3000 / 30 * 7
+    expect(autoBuffer(txns, cats, {}, TODAY)).toBe(P(1050)) // 3000 over the 20 days there are entries for, × 7
   })
 })
 
@@ -176,7 +176,7 @@ describe('recommendations', () => {
   })
   it('flags overspending today with tomorrow\'s new limit', () => {
     const txns = [txn({ id: 'shoes', type: 'expense', amount: P(1000), date: TODAY })]
-    const { tips, safe } = run({ txns, planned: [plan({ id: 'pay', type: 'income', amount: P(5000), startDate: addDays(TODAY, 5) })] })
+    const { tips, safe } = run({ txns, planned: [plan({ id: 'pay', type: 'income', amount: P(5000), startDate: addDays(TODAY, 5), repeat: 'weekly' })] })
     expect(safe.dailyLimit).toBe(P(500))
     const t = tips.find((x) => x.kind === 'overspent')!
     expect(t.text).toBe("You're ₱500 over today. Tomorrow's limit drops to ₱375.")

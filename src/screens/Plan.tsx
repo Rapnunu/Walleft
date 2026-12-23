@@ -1,7 +1,8 @@
 import { Plus, Repeat } from 'lucide-react'
 import type { Data } from '../useData'
 import { label } from '../lib/dates'
-import { forecast } from '../lib/forecast'
+import { isAwaited } from '../lib/forecast'
+import { formatMoney } from '../lib/money'
 import type { Occurrence } from '../lib/schedule'
 import type { Planned } from '../lib/types'
 import { Button, Card, CardHeader, Empty, Money, PageHeader } from '../components/ui'
@@ -10,23 +11,23 @@ import { REPEAT_LABELS } from '../components/PlanForm'
 
 function Badge({ tone, children }: { tone: 'red' | 'zinc' | 'green'; children: React.ReactNode }) {
   const s = { red: 'bg-red-50 text-red-700', zinc: 'bg-zinc-100 text-zinc-600', green: 'bg-emerald-50 text-emerald-700' }[tone]
-  return <span className={`ml-2 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${s}`}>{children}</span>
+  return <span className={`ml-2 shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${s}`}>{children}</span>
 }
 
 export function Plan({ data, onAdd, onOccurrence, onEdit }: { data: Data; onAdd: () => void; onOccurrence: (o: Occurrence) => void; onEdit: (p: Planned) => void }) {
   const hide = data.settings.hideBalances
-  const fc = forecast(data.total, data.plannedAndFuture, data.rates, data.today, 30)
+  const fc = data.outlook(30)
   const rows = fc.days.filter((d) => d.items.length > 0)
   const cat = (id?: string) => data.categories.find((c) => c.id === id)
   const fallback = (p: Planned) => ({ name: '', group: p.type === 'income' ? 'income' as const : 'need' as const })
 
   return (
     <div>
-      <PageHeader title="Plan" subtitle="Income and bills you expect, and your balance after each"
+      <PageHeader title="Plan" subtitle="Income and bills you expect, and your everyday money after each"
         action={<Button onClick={onAdd}><Plus className="h-4 w-4" strokeWidth={2.5} /><span className="hidden sm:inline">Plan income or bill</span><span className="sm:hidden">Add</span></Button>} />
-      <div className="grid gap-4 lg:grid-cols-5 lg:gap-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-5">
         <Card className="lg:col-span-3">
-          <CardHeader title="Next 30 days" />
+          <CardHeader title="Next 30 days" subtitle={`Balances leave out savings and include about ${formatMoney(data.usual ?? data.safe.dailyLimit, 'PHP', { hide })} a day of spending`} />
           {rows.length === 0 ? <Empty>No income or bills planned yet.</Empty> : (
             <ol className="relative">
               {rows.map((d, idx) => (
@@ -46,9 +47,10 @@ export function Plan({ data, onAdd, onOccurrence, onEdit }: { data: Data; onAdd:
                         <li key={o.planned.id + o.date}>
                           <button onClick={() => !logged && onOccurrence(o)} disabled={logged} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left enabled:hover:bg-zinc-50">
                             <CatIcon category={cat(o.planned.categoryId) ?? fallback(o.planned)} />
-                            <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                              {o.planned.name}
+                            <span className="flex min-w-0 flex-1 items-center text-sm font-medium">
+                              <span className="truncate">{o.planned.name}</span>
                               {o.overdue && <Badge tone="red">Overdue</Badge>}
+                              {!o.overdue && isAwaited(o, data.today) && <Badge tone="zinc">Not received yet</Badge>}
                               {logged && <Badge tone="green">Logged</Badge>}
                               {o.planned.certainty === 'maybe' && <Badge tone="zinc">Maybe</Badge>}
                             </span>
